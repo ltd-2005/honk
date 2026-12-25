@@ -31,7 +31,7 @@ export const home = {
     <ol class="roadlist r-${l.c}" data-i="${i}">${l.list.map(n => { const m = MENU.find(m => m.name === n); return `<li><span>${n}</span><b>${money(m.price)}</b></li>`; }).join('')}</ol>`).join('')}
   </div>
   <div class="hill"></div>
-  <canvas class="burger3d" aria-hidden="true"></canvas><div class="hfall">${food('burger')}</div>
+  <canvas class="burger3d" aria-hidden="true"></canvas><div class="hfall">${food('burger', '', '44vh')}</div>
   <div class="hcopy"><h1>the burger that honks back</h1></div>
   <div class="dock"><p>Drive in, make a noise, eat something enormous.</p><a class="btn big" href="#lane" data-drive><span class="roll" data-t="start driving"><span>start driving</span></span></a></div>
   ${LANE.map((l, i) => `<div class="side ${i % 2 ? 'r' : 'l'}" data-i="${i}">${goose(l.hat)}</div>`).join('')}

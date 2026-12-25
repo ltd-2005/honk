@@ -1,4 +1,4 @@
-import { $, $$, S, lenis, reset, reveals, tilts, photos, eyes, tapes, measure, gsap, clamp } from './core.js';
+import { $, $$, S, lenis, reset, reveals, tilts, photos, eyes, tapes, ahead, measure, gsap, clamp } from './core.js';
 import { mountHome } from './home.js';
 import { footer } from './foot.js';
 import { PAGE_MOUNT, common } from './pages.js';
@@ -9,13 +9,17 @@ const doc = document.documentElement, main = $('#main'); if (S.fine) doc.classLi
 history.scrollRestoration = 'manual';
 const file = u => (new URL(u, location.href).pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
 
+let visit = 0;
 function mount(page) {
+  const me = ++visit; let open; S.hero = new Promise(r => { open = r; }); // the page's main object is in (or given up on)
   let intro = () => {}; const wait = new Promise(res => {
     reveals(document.body); photos(document.body); tilts(main);
     if (page === 'index') { intro = mountHome(main, res); mountOrder(main); }
     else { common(main); const f = PAGE_MOUNT[page]; f?.(main, res); if (page !== 'big-honk') res(); }
   });
-  eyes(document.body); tapes(main); footer(); measure();
+  // the footer and the photos below wait for the page's main object, for twelve seconds at most
+  const hero = Promise.race([wait, new Promise(r => setTimeout(r, 12000))]); hero.then(() => { doc.classList.remove('hold'); open(); }); hero.then(() => { if (me === visit) ahead(document.body); });
+  eyes(document.body); tapes(main); footer(hero); measure();
   return Promise.race([wait, new Promise(r => setTimeout(r, 3200))]).then(() => intro);
 }
 
@@ -76,3 +80,5 @@ const cur = $('.cur'), cb = $('b', cur); if (S.fine) addEventListener('pointermo
 clicks(); const cover = $('.cover'), t0 = performance.now(), page = document.body.dataset.page;
 Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]).then(async () => { doc.classList.add('fonts'); const intro = await mount(page); const left = Math.max(0, (S.reduced ? 0 : 900) - (performance.now() - t0)); setTimeout(() => { measure(); if (location.hash) jump(location.hash, true); gsap.to(cover, { clipPath: 'inset(0 0 100% 0)', duration: S.reduced ? 0 : .9, ease: 'power4.inOut', startAt: { clipPath: 'inset(0 0 0% 0)' }, onComplete: () => { cover.style.display = 'none'; } }); intro(); doc.classList.add('ready'); }, left); });
 window.__honk = { S, lenis, go, measure };
+// keeps the 3D and food files for the next visit; ?nosw leaves it out
+if (import.meta.env.PROD && 'serviceWorker' in navigator && window.top === window && !/[?&]nosw/.test(location.search) && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* blocked by the browser */ }); });

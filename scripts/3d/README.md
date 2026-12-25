@@ -1,0 +1,26 @@
+# The 3D food
+
+Everything here is procedural: no downloaded models or textures.
+
+Set up once, in a folder outside the repo:
+
+```
+python3 -m venv v && ./v/bin/pip install bpy numpy pillow fonttools brotli
+npm i --no-save sharp meshoptimizer @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions
+```
+
+`HONK_TTF` must point at a TrueType copy of `public/fonts/anybody.woff2` at weight 900, width 78 (it prints the logo on the packaging).
+
+| File | What it does |
+|---|---|
+| `kit.py` | noise, meshes, materials, studio light, camera |
+| `burger.py` | the burger's layers |
+| `foods.py` | every other dish, listed in `DISH` |
+| `render.py <out> <px> <samples> [dish…]` | renders the cut-outs |
+| `cup.py <out> <height> <samples>` | the fizz cup's layers |
+| `crust.py <out> <width> <samples>` | the footer bun's crust and its sesame |
+| `bake.py <out>` | bakes the burger's detail into maps for the live model |
+| `cutouts.mjs <renders>` | PNG renders to `public/food` and `public/models` |
+| `pack.mjs <bake>` | baked burger to `public/models/burger.glb` and `burger-lite.glb` |
+
+Run the `.py` files with `./v/bin/python`, and the `.mjs` files with `node` from the repo root.
