@@ -8,12 +8,6 @@ const LANE = [
 ];
 const FLAV = ['cherry-stop', 'amber-go', 'lime-light', 'blue-brake'].map(i => byId[i]);
 const BELT = [['big-honk', 4], ['dropped-fries', 5], ['hoops', 6], ['pink-slip', 7], ['tenders', 8], ['bumper-pie', 9]];
-const SHUT = [
-  ['grill', 10, 'tomato', 'A flat top older than most of the staff. Patties are smashed once, hard, and never touched again until they let go on their own.', 'kitchen'],
-  ['fryer', 11, 'mustard', 'Potatoes from Marrowfield, cut that morning, fried twice and salted from as high as the ceiling allows.', 'kitchen'],
-  ['fountain', 12, 'grape', 'Four taps, four colours. You may mix them. We will not stop you and we will not help you name it.', 'fizz'],
-  ['freezer', 13, 'sky', 'Soft serve in a traffic cone. It holds its shape for about four minutes, so park quickly.', 'menu'],
-];
 const RCPT = [['1974', 'one hut, second hand', '40.00'], ['1974', 'one fry, dropped', '0.00'], ['1974', 'one goose, hungry', '0.00'], ['1975', 'one horn, for the goose', '3.50'], ['1981', 'second window, Saltmarsh Pier', '910.00'], ['1988', 'speaker post, too loud', '62.00'], ['1988', 'complaint from Quillgate', '0.00'], ['1996', 'lane on a car park roof', '7,400.00'], ['2009', 'blue raspberry, still unexplained', '11.20'], ['2024', 'fifty years of dropped fries', '0.00']];
 const STOPS = [['pondbury', 'l'], ['marrow', 'r'], ['tallow', 'l'], ['neon', 'r'], ['saltmarsh', 'l'], ['foghorn', 'r']];
 const CREW = [['Odile', 'speaker', { hat: 'headset', c: '#2367E8' }, 'tomato', 'She has taken 41,000 orders and misheard nine.'], ['Baz', 'grill', { hat: 'chef' }, 'mustard', 'Smashes each patty once. Only once.'], ['Junie', 'fountain', { hat: 'shades' }, 'grape', 'Invented lime light during a power cut.'], ['Mags', 'fryer', { hat: 'cap', c: '#F0371E' }, 'pickle', 'Salts from a ladder.'], ['Tobias', 'night window', { hat: 'beanie', c: '#5B2A8C', scarf: '#F0371E' }, 'sky', 'Has not seen a morning since spring.'], ['Prudence', 'parties', { hat: 'bow', c: '#F0371E' }, 'pink', 'Can fold a paper crown in four seconds.'], ['Gerald', 'the goose', { hat: 'crown' }, 'cream', 'Owns nothing. Runs everything.']];
@@ -57,10 +51,6 @@ export const home = {
 </div></section>
 
 <div class="tapes">${tape([['smash', 'burger'], ['salt', 'fries'], ['fizz', 'cup', '#E0173F'], ['honk', 'cone']], 't1')}${tape([['no goose was served', 'waffle'], ['one was hired', 'shake', '#FF9EC7'], ['open late', 'hoops'], ['drive slowly', 'pie']], 't2 rev')}</div>
-
-<section class="shut" id="counters"><div class="wrap"><h2 class="big" data-split>four hatches,<br>one very hot room</h2></div>
-  <div class="shut-row" data-shut>${SHUT.map(([t, n, c, d, h], i) => `<div class="hatch h-${c}${i ? '' : ' on'}"><button type="button" aria-expanded="${!i}" aria-label="Open the ${t}"></button>${img(n, 'fill')}<div class="slats">${'<i></i>'.repeat(9)}</div><div class="hatch-t"><h3>${t}</h3><div class="hatch-d"><p>${d}</p>${btn('look inside', h + '.html', 'sm')}</div></div></div>`).join('')}</div>
-</section>
 
 <section class="rcpt" id="receipt"><div class="rcpt-st">
   <div class="rcpt-w l" aria-hidden="true">one <br>fry</div><div class="rcpt-w r" aria-hidden="true">one <br>goose</div>

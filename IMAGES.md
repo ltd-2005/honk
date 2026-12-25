@@ -13,10 +13,10 @@ Save each photo as a JPEG with the exact file name below and drop it into `publi
 | img-07.jpg | home, belt | 960 x 1200 | Pink slip shake with a bent spoon |
 | img-08.jpg | home, belt | 960 x 1200 | Loud tenders with a pot of siren sauce |
 | img-09.jpg | home, belt | 960 x 1200 | Bumper pie, one corner bitten |
-| img-10.jpg | home, shutters | 1200 x 1500 | Flat-top grill, patties hitting the steel |
-| img-11.jpg | home, shutters | 1200 x 1500 | Fry baskets lifting out of the oil |
-| img-12.jpg | home, shutters | 1200 x 1500 | Soda fountain taps, close, one running |
-| img-13.jpg | home, shutters | 1200 x 1500 | Soft serve curling into a cone |
+| img-10.jpg | gallery | 1200 x 1500 | Flat-top grill, patties hitting the steel |
+| img-11.jpg | gallery | 1200 x 1500 | Fry baskets lifting out of the oil |
+| img-12.jpg | gallery | 1200 x 1500 | Soda fountain taps, close, one running |
+| img-13.jpg | gallery | 1200 x 1500 | Soft serve curling into a cone |
 | img-14.jpg | home, tunnel | 1500 x 1000 | Drive-thru lane at 2 am, wet tarmac |
 | img-15.jpg | home, tunnel | 1500 x 1000 | Cook seen from behind, passing a bag out of the window |
 | img-16.jpg | home, tunnel | 1500 x 1000 | Neon goose sign, half lit |

@@ -53,7 +53,7 @@ ${tape([['pop', 'cup', '#E0173F'], ['hiss', 'cup', '#FF9A1F'], ['glug', 'cup', '
 
   gallery: P('The gallery', 'Photographs of honk food, signs and parking lots at every hour. Open any picture to see it full size.', 'cream', () => `
 <section class="ph1 gl-hero"><h1><span>look</span><span>don't</span><span>lick</span></h1></section>
-<section class="gl c-cream"><div class="gl-w" data-gallery>${[39, 40, 41, 42, 43, 44, 45, 46].map((n, i) => `<button type="button" class="g g${i}" aria-label="Open picture ${i + 1} of 8">${img(n, i % 3 === 1 ? 'duo' : '', `data-r="${['slats', 'wide', 'iris', 'clip'][i % 4]}"`)}</button>`).join('')}</div></section>
+<section class="gl c-cream"><div class="gl-w" data-gallery>${[39, 40, 41, 42, 43, 44, 45, 46, 10, 11, 12, 13].map((n, i) => `<button type="button" class="g g${i}" aria-label="Open picture ${i + 1} of 12">${img(n, i % 3 === 1 ? 'duo' : '', `data-r="${['slats', 'wide', 'iris', 'clip'][i % 4]}"`)}</button>`).join('')}</div></section>
 <div class="lb" hidden role="dialog" aria-modal="true" aria-label="Picture viewer"><div class="lb-b"></div><div class="lb-i"></div><p></p><button type="button" class="lb-p" aria-label="Previous picture">${icon.arrow}</button><button type="button" class="lb-n" aria-label="Next picture">${icon.arrow}</button><button type="button" class="lb-x" aria-label="Close">${icon.plus}</button></div>${next('gallery')}`),
 
   locations: P('Find a honk', 'All eight honk windows, with addresses, hours and which ones are open right now.', 'pickle', () => `
