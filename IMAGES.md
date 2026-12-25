@@ -54,3 +54,7 @@ Save each photo as a JPEG with the exact file name below and drop it into `publi
 | img-48.jpg | journal | 1600 x 1000 | Potato field at harvest |
 | img-49.jpg | journal | 1000 x 1250 | Hand painting the goose sign |
 | img-50.jpg | the night shift | 1800 x 1000 | The Pondbury window at 3 am, light on the road |
+
+# The footer picture
+
+One extra on top of the 50, on every page: `footer-pond.jpg`, 2400 x 1000. The Pondbury drive-thru lit up at dusk on the far bank of a pond. The bottom edge of the photo is the waterline, so leave the water out: the site makes it by reflecting the photo. Prompt: `docs/footer-image-prompt.md`.
