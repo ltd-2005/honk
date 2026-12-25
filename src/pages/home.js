@@ -18,19 +18,19 @@ export const home = {
   desc: 'A made-up drive-thru chain run by a goose. Scroll a red road that keeps changing shape, meet the menu, and honk to place an order at the end.',
   html: () => `
 <section class="run" id="lane" aria-label="honk, and the drive-thru lane"><div class="stage">
-  <div class="world">
+  <div class="world" style="z-index:-9">
     <div class="ground"></div>
     <div class="seg first" style="--bg:var(--tomato)"></div><i class="wing l"></i><i class="wing r"></i>
     <div class="panes"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="hword" aria-hidden="true"><span>h</span><span>o</span><span>n</span><span>k</span></div>
     ${LANE.map((l, i) => `
     ${i ? `<div class="seg" data-i="${i}" style="--bg:var(--${l.c})">${i === 2 ? '<i class="floor"></i>' : ''}</div>` : ''}
-    <div class="word w-${l.c}" data-i="${i}">${x3(l.k)}</div><div class="disc" data-i="${i}"></div>
-    <article class="sheet s-${l.c}" data-i="${i}"><i class="lip"></i><div class="sheet-f"><h2>${l.h}</h2><div class="sh-pic">${l.on.map(([a, c]) => `<i>${food(a, c, '420px')}</i>`).join('')}</div>
-      <div class="ui a"><span>${byId[l.id].name}</span></div><div class="ui b"><b>${money(byId[l.id].price)}</b></div>
-      <p class="chips">${l.chips.map(c => `<span>${c}</span>`).join('')}</p>${add(l.id, 'big')}</div></article>
+    <div class="disc" data-i="${i}"></div>
     <ol class="roadlist r-${l.c}" data-i="${i}">${l.list.map(n => { const m = MENU.find(m => m.name === n); return `<li><span>${n}</span><b>${money(m.price)}</b></li>`; }).join('')}</ol>`).join('')}
   </div>
+  ${LANE.map((l, i) => `<div class="world" style="z-index:${-2 * i - 1}"><div class="word w-${l.c}" data-i="${i}">${x3(l.k)}</div></div><div class="world" style="z-index:${-2 * i - 2}"><article class="sheet s-${l.c}" data-i="${i}"><i class="lip"></i><div class="sheet-f"><h2>${l.h}</h2><div class="sh-pic">${l.on.map(([a, c]) => `<i>${food(a, c, '420px')}</i>`).join('')}</div>
+      <div class="ui a"><span>${byId[l.id].name}</span></div><div class="ui b"><b>${money(byId[l.id].price)}</b></div>
+      <p class="chips">${l.chips.map(c => `<span>${c}</span>`).join('')}</p>${add(l.id, 'big')}</div></article></div>`).join('')}
   <div class="hill"></div>
   <canvas class="burger3d" aria-hidden="true"></canvas><div class="hfall">${food('burger', '', '44vh')}</div>
   <div class="hcopy"><h1>the burger that honks back</h1></div>
@@ -47,7 +47,8 @@ export const home = {
 
 <section class="belt" id="belt"><div class="belt-st">
   <div class="belt-h"><h2 data-kin>round it goes</h2><p>Six favourites on one belt. Drag it, or keep scrolling and let it come to you.</p></div>
-  <div class="belt-3d"><div class="belt-ring"><i></i><i></i><i></i><i></i></div>${BELT.map(([id, w, gap], i) => `<div class="plate" data-i="${i}"><i></i><div class="dish" style="--dw:${w}%;--gap:${gap}%">${food(byId[id].art, byId[id].c, '(max-width:900px) 48vw, 26vw')}</div></div>`).join('')}</div>
+  <div class="belt-3d"><div class="belt-ring"><i></i><i></i><i></i><i></i></div></div>
+  <div class="belt-3d">${BELT.map(([id, w, gap], i) => `<div class="plate" data-i="${i}"><i></i><div class="dish" style="--dw:${w}%;--gap:${gap}%">${food(byId[id].art, byId[id].c, '(max-width:900px) 48vw, 26vw')}</div></div>`).join('')}</div>
   <div class="belt-d" aria-live="off">${BELT.map(([id]) => `<div><h3>${byId[id].name}</h3><p>${byId[id].d}</p><div class="row"><b>${money(byId[id].price)}</b>${add(id)}</div></div>`).join('')}</div>
 </div></section>
 
@@ -63,7 +64,7 @@ export const home = {
 </div></section>
 
 <section class="tun" id="night"><div class="tun-st"><div class="tun-w">
-  ${Array.from({ length: 12 }, (_, i) => `<i class="fr" data-z="${i}"></i>`).join('')}
+  ${Array.from({ length: 12 }, () => `<i class="fr"><b></b><b></b><b></b><b></b></i>`).join('')}
   ${['drive-thru-lane-at-2-am', 'cook-passing-a-bag-out-of-the-window', 'neon-goose-sign-half-lit', 'taxi-light-by-the-order-speaker', 'steam-rolling-off-the-grill-hood', 'two-friends-eating-on-a-car-bonnet'].map((n, i) => `<div class="tp" data-i="${i}">${img(n)}</div>`).join('')}
   ${['after', 'midnight', 'we glow'].map((w, i) => `<div class="tw" data-i="${i}">${w}</div>`).join('')}
   <div class="tun-end"></div></div>
@@ -71,7 +72,7 @@ export const home = {
 </div></section>
 
 <section class="map" id="map"><div class="wrap map-h"><h2 class="big" data-split>follow the road.<br>it knows a window</h2></div>
-  <div class="map-b"><svg viewBox="0 0 1000 1900" aria-hidden="true"><path class="rd o"/><path class="rd a"/><path class="rd d"/><g class="car"><path fill="#1B100C" d="M-46 6h92v14h-92z"/><path fill="#F0371E" stroke="#1B100C" stroke-width="6" stroke-linejoin="round" d="M-52 8v-16q0-8 10-9l14-3 14-18h30l18 19 14 3q8 2 8 10v14Z"/><path fill="#FFF3DC" stroke="#1B100C" stroke-width="5" d="M-20-20l9-12h18l12 12Z"/><circle cx="-28" cy="12" r="12" fill="#1B100C"/><circle cx="30" cy="12" r="12" fill="#1B100C"/><circle cx="-28" cy="12" r="4" fill="#FFF3DC"/><circle cx="30" cy="12" r="4" fill="#FFF3DC"/></g></svg>
+  <div class="map-b"><svg viewBox="0 0 1000 1900" aria-hidden="true"><path class="rd o"/><g class="car"><path fill="#1B100C" d="M-46 6h92v14h-92z"/><path fill="#F0371E" stroke="#1B100C" stroke-width="6" stroke-linejoin="round" d="M-52 8v-16q0-8 10-9l14-3 14-18h30l18 19 14 3q8 2 8 10v14Z"/><path fill="#FFF3DC" stroke="#1B100C" stroke-width="5" d="M-20-20l9-12h18l12 12Z"/><circle cx="-28" cy="12" r="12" fill="#1B100C"/><circle cx="30" cy="12" r="12" fill="#1B100C"/><circle cx="-28" cy="12" r="4" fill="#FFF3DC"/><circle cx="30" cy="12" r="4" fill="#FFF3DC"/></g></svg>
   ${STOPS.map(([id, s], i) => { const p = PLACES.find(p => p.id === id); return `<article class="stop ${s}${p.img ? ' has' : ''}" data-i="${i}"><div class="stop-c" data-tilt="7">${p.img ? img(p.img) : ''}<h3>${p.name}</h3><p>${p.note}</p><div class="more"><div><p><b>${p.addr}</b><br>${hoursText(p.hours)}</p></div></div></div></article>`; }).join('')}
   </div><div class="wrap map-f">${btn('see all eight windows', 'locations.html', 'big')}</div>
 </section>

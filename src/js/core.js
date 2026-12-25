@@ -5,6 +5,11 @@ export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document)
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 export const span = (p, a, b) => clamp((p - a) / (b - a)), ease = t => t * t * (3 - 2 * t);
 export const S = { W: innerWidth, H: innerHeight, y: 0, vy: 0, mx: innerWidth / 2, my: innerHeight / 2, px: 0, py: 0, reduced: matchMedia('(prefers-reduced-motion:reduce)').matches, fine: matchMedia('(hover:hover) and (pointer:fine)').matches, low: window.__low ?? false, lite: window.__lite ?? false, hero: Promise.resolve(), weak: (navigator.hardwareConcurrency || 8) <= 4, saver: !!navigator.connection?.saveData };
+// calm: this machine has trouble keeping up, so the costliest extras are thinned out (never the sharpness). Guessed from the hardware, then measured below.
+const calmed = { get() { try { return sessionStorage.getItem('honk-calm') === '1'; } catch { return false; } }, set() { try { sessionStorage.setItem('honk-calm', '1'); } catch { /* private mode */ } } }, asked = new URLSearchParams(location.search).get('quality');
+S.calm = asked !== null ? +asked < 2 : S.weak || calmed.get();
+let busyT = 0, busyN = 0;
+const pace = ms => { if (S.calm || asked !== null || ms > 250 || document.hidden || !(S.moving || Math.abs(S.vy) > 20)) return; busyT += ms; busyN++; if (busyT < 1500) return; if (busyT / busyN > 21) { S.calm = true; calmed.set(); } busyT = busyN = 0; };
 export const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } } };
 
 export const lenis = new Lenis({ lerp: S.reduced ? 1 : .085, wheelMultiplier: .95, smoothWheel: !S.reduced, autoRaf: false });
@@ -32,6 +37,7 @@ gsap.ticker.add((time, delta) => {
   const tx = S.fine && !S.reduced ? S.mx / S.W * 2 - 1 : 0, ty = S.fine && !S.reduced ? S.my / S.H * 2 - 1 : 0;
   S.px += (tx - S.px) * k; S.py += (ty - S.py) * k;
   S.moving = Math.abs(tx - S.px) + Math.abs(ty - S.py) > .002;
+  pace(delta);
   for (const t of tracks) { if (y < t.top - S.H * 1.2 || y > t.top + t.h + S.H * .2 || y === t.last) continue; t.last = y; t.fn(clamp((y - t.top) / Math.max(1, t.h - S.H)), y - t.top); }
   for (const l of loops) if (l.vis) l.fn(dt, time);
 });
@@ -67,10 +73,13 @@ const bring = im => im._in ||= (() => { const all = [...im.closest('picture')?.q
 export function ahead(root) {
   const flat = document.documentElement.classList.contains('nogl'), ims = $$('img[loading=lazy]', root).filter(i => flat || !i.closest('.hfall,.bh-art')); // the still burger is only fetched when 3D is missing
   let live = true; cleans.push(() => { live = false; near.disconnect(); });
-  const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.unobserve(e.target); bring(e.target); } }), { rootMargin: '200% 200%' });
-  ims.forEach(i => near.observe(i)); if (S.saver) return;
-  const far = i => { const r = i.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - S.H / 2); }, slow = /2g|3g/.test(navigator.connection?.effectiveType || '') ? 1 : 4;
-  const q = ims.map(i => [far(i), i]).sort((a, b) => a[0] - b[0]), next = () => { const j = live && q.shift(); if (j) bring(j[1]).then(next); }; for (let n = 0; n < slow; n++) next();
+  // a section's own backdrop takes its turn in the same queue, so the last section's does not hold up the first section's food
+  const secs = $$('main>section:not(:first-child)', root); secs.forEach(s => s.classList.add('later')); const lay = s => { if (!s.classList.contains('later')) return Promise.resolve(); s.classList.remove('later'); return new Promise(r => setTimeout(r, 500)); }, get = e => e.tagName === 'IMG' ? bring(e) : lay(e);
+  const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.unobserve(e.target); get(e.target); } }), { rootMargin: '200% 200%' });
+  [...secs, ...ims].forEach(i => near.observe(i)); if (S.saver) return;
+  // inside a 3D scene an element's own box says nothing about when it is reached: its section does
+  const far = i => { const scene = i.closest('.world,.belt-3d,.tun-w'), r = (scene ? scene.closest('section') : i).getBoundingClientRect(); return scene || i.tagName === 'SECTION' ? Math.max(0, r.top - S.H) : Math.abs(r.top + r.height / 2 - S.H / 2); }, slow = /2g|3g/.test(navigator.connection?.effectiveType || '') ? 1 : 4;
+  const q = [...secs, ...ims].map(i => [far(i), i]).sort((a, b) => a[0] - b[0]), next = () => { const j = live && q.shift(); if (j) get(j[1]).then(next); }; for (let n = 0; n < slow; n++) next();
 }
 // runs f once the visitor has let go for a moment, so heavy building never lands in the middle of a scroll
 export function quiet(f, ms = 700) { let t, end = false; const evs = ['wheel', 'touchstart', 'touchmove', 'keydown', 'pointerdown', 'pointermove'], run = () => { if (end) return; end = true; evs.forEach(e => removeEventListener(e, arm)); f(); }, arm = () => { clearTimeout(t); t = setTimeout(() => 'requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 1500 }) : run(), ms); }; evs.forEach(e => addEventListener(e, arm, { passive: true })); arm(); return run; }

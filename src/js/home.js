@@ -10,7 +10,7 @@ export function stretchWord(el, base, amp, live = () => true) {
 }
 
 function lane(root, ready) {
-  const run = $('.run', root), st = $('.stage', run), world = $('.world', st), segs = $$('.seg', world), wings = $$('.wing', world), floor = $('.floor', world), words = $$('.word', world), discs = $$('.disc', world), sheets = $$('.sheet', world), lists = $$('.roadlist', world), ground = $('.ground', world), hword = $('.hword', world), panes = $$('.panes i', world), hill = $('.hill', st), hcopy = $('.hcopy', st), dock = $('.dock', st), sides = $$('.side', st), rail = $('.rail', st), dots = $$('li', rail), cv = $('.burger3d', st), hfall = $('.hfall', st);
+  const run = $('.run', root), st = $('.stage', run), worlds = $$('.world', st), segs = $$('.seg', st), wings = $$('i.wing', st), floor = $('.floor', st), words = $$('.word', st), discs = $$('.disc', st), sheets = $$('.sheet', st), lists = $$('.roadlist', st), ground = $('.ground', st), hword = $('.hword', st), panes = $$('.panes i', st), hill = $('.hill', st), hcopy = $('.hcopy', st), dock = $('.dock', st), sides = $$('.side', st), rail = $('.rail', st), dots = $$('li', rail), cv = $('.burger3d', st), hfall = $('.hfall', st);
   const CH = 2100, C0 = i => 900 + i * CH, TILT = 58, N = words.length, END = C0(N - 1) + 2000;
   let k = 1, P = 1100, keys = [], total = 1, dw = 0, burger = null, cur = { s: 0, tilt: 0, q: 0, out: 0 }, drop = { y: 7, sq: 0 }, spin = 0, dirty = true;
   const paneSpec = [[-.44, .1, .2, .3], [-.2, .02, .17, .26], [.36, .06, .22, .34], [-.4, .5, .19, .36], [.12, .56, .2, .34], [.42, .5, .2, .4]];
@@ -33,7 +33,9 @@ function lane(root, ready) {
   words.forEach(w => { w._a = { a: 0 }; });
   const paint = () => {
     const { s, tilt, q, out } = cur, H = S.H, W = S.W;
-    world.style.transform = `translate3d(${W / 2}px,${H}px,0) scale3d(${k},${k},${k}) rotateX(${deg(tilt)}) rotateZ(${deg(S.px * -2.2 * (tilt / TILT))}) translateY(${px(s - S.py * 0)})`;
+    // What lies flat, and each word and each sheet that stands on it, is a world of its own, stacked from far to near. In one shared world
+    // the browser cuts every layer along the plane of every other to sort them, several hundred pieces a frame.
+    const view = `translate3d(${W / 2}px,${H}px,0) scale3d(${k},${k},${k}) rotateX(${deg(tilt)}) rotateZ(${deg(S.px * -2.2 * (tilt / TILT))}) translateY(${px(s)})`; for (const w of worlds) w.style.transform = view;
     st.style.perspectiveOrigin = `${50 + S.px * 5 * (tilt / TILT)}% ${15 + S.py * 4 * (tilt / TILT)}%`;
     ground.style.transform = `translateY(${px(-Math.floor(s / 640) * 640 + 500)}) translateZ(-60px) scale(2)`; show(ground, tilt > 1 && out < 1);
     segs.forEach((e, i) => { show(e, e._b > s - 700 && e._a < s + 3400); const f = i === N - 1 ? lerp(1, 7, ease(out)) : 1; e.style.transform = `translateZ(${i ? i * .4 : 0}px) scaleX(${f.toFixed(3)})`; });
@@ -45,7 +47,9 @@ function lane(root, ready) {
     for (let i = 0; i < N; i++) {
       const w = words[i], d = w._d - s, on = q > .6 && d < 1350 && d > -420; show(w, q > .5 && d < 2600 && d > -520); show(discs[i], q > .5 && d < 2600 && d > -900);
       if (w._up !== on) { w._up = on; gsap.to(w._a, { a: on ? 1 : 0, duration: on ? 1.2 : .5, ease: on ? 'elastic.out(1,.62)' : 'power2.in', onUpdate: () => { dirty = true; } }); }
-      w.style.transform = `translateZ(4px) rotateZ(${deg(clamp((d - 420) / 900, -1, 1) * 38 + S.px * 7)}) rotateX(${deg(-90 * w._a.a)}) scale(${w._f})`; discs[i].style.transform = `translateZ(2px) rotateZ(${deg(d * .08)})`;
+      // the slices behind the front face exist only while the word stands, and from afar every other one gives the same solid side
+      const lod = w._a.a < .01 ? 0 : d > (S.calm ? 260 : 500) ? 1 : 2; if (w._n !== lod) { w._n = lod; w.classList.toggle('flat', !lod); w.classList.toggle('half', lod === 1); }
+      w.style.transform = `translateZ(4px) rotateZ(${deg(clamp((d - 420) / 900, -1, 1) * 38 + S.px * 7)}) rotateX(${deg(-90 * w._a.a)}) scale3d(${w._f},${w._f},${(w._f * Math.max(.02, w._a.a)).toFixed(3)})`; discs[i].style.transform = `translateZ(2px) rotateZ(${deg(d * .08)})`;
       const h = sheets[i], sd = h._d - s, near = q > .6 && sd < 760 && sd > -560; show(h, q > .5 && sd < 2300 && sd > -900); lit(h, near);
       const up = ease(span(sd, 760, 160)) * (1 - ease(span(sd, -20, -520))); h.style.transform = `rotateX(${deg(-44 * up)}) rotateY(${deg(S.px * 5 * up)}) translateY(${px(-S.py * 6)})`;
       const l = lists[i], ld = l._d - s; show(l, q > .5 && ld < 2000 && ld > -1000); if (l._v) $$('li', l).forEach(li => { const g = Math.abs(li._d - s - 420) < 100; if (li._g !== g) { li._g = g; li.classList.toggle('glow', g); } });
@@ -82,7 +86,7 @@ function pour(root) {
 }
 
 function belt(root) {
-  const sec = $('.belt', root), st = $('.belt-st', sec), w3 = $('.belt-3d', sec), ring = $('.belt-ring', sec), ls = $$('i', ring), ps = $$('.plate', sec), ds = $$('.belt-d>div', sec), n = ps.length; let R = 400, p = 0, drag = 0, vel = 0, cur = 0, front = -1, hold = null, still = '';
+  const sec = $('.belt', root), st = $('.belt-st', sec), w3 = $$('.belt-3d', sec), ring = $('.belt-ring', sec), ls = $$('i', ring), ps = $$('.plate', sec), ds = $$('.belt-d>div', sec), n = ps.length; let R = 400, p = 0, drag = 0, vel = 0, cur = 0, front = -1, hold = null, still = '';
   track(sec, q => { p = q; }, () => { const m = S.W < 900; R = m ? S.W * .5 : Math.min(S.W * .27, S.H * .56); const w = m ? Math.min(S.W * .42, S.H * .24) : Math.min(S.W * .19, S.H * .36), D = R * 2.42; sec.style.setProperty('--w', w + 'px'); ls.forEach((l, i) => { l.style.cssText = `width:${D}px;height:${D}px;left:${-D / 2}px;top:${-D / 2}px`; }); });
   on(st, 'pointerdown', e => { if (e.target.closest('a,button')) return; hold = e.clientX; });
   on(window, 'pointermove', e => { if (hold === null) return; const d = (e.clientX - hold) / S.W * 3.4; hold = e.clientX; drag -= d; vel = -d; }); on(window, 'pointerup', () => { hold = null; }); on(window, 'pointercancel', () => { hold = null; });
@@ -91,7 +95,7 @@ function belt(root) {
     if (hold === null) { vel *= Math.exp(-4 * dt); drag += vel; if (Math.abs(vel) < .004) { const f = drag - Math.round(drag); drag -= f * (1 - Math.exp(-5 * dt)); } }
     const q = p * (n - .01), f = q % 1, step = Math.floor(q) + ease(span(f, .3, .9)), t = step + drag; cur += (t - cur) * (1 - Math.exp(-9 * dt));
     const now = [cur.toFixed(4), S.px.toFixed(3), S.py.toFixed(3), R].join(); if (now === still) return; still = now;
-    w3.style.transform = `translateZ(${px(-R * .9)}) rotateX(${deg(-13 - S.py * 5)}) rotateY(${deg(S.px * 7)})`;
+    w3.forEach(w => { w.style.transform = `translateZ(${px(-R * .9)}) rotateX(${deg(-13 - S.py * 5)}) rotateY(${deg(S.px * 7)})`; }); // the belt and what rides on it, apart for the same reason as the worlds in lane()
     ls.forEach((l, i) => { l.style.transform = `rotateX(90deg) translateZ(${-(18 - i * 6)}px) rotateZ(${deg(cur * 360 / n)})`; });
     let best = 0, bc = -2; ps.forEach((pl, i) => { const a = (i - cur) / n * Math.PI * 2, c = Math.cos(a); if (c > bc) { bc = c; best = i; } pl.style.transform = `translate3d(${px(Math.sin(a) * R)},0,${px(c * R)}) rotateY(${deg(Math.sin(a) * 34)}) scale(${(1 + Math.max(0, c - .6) * .5).toFixed(3)})`; });
     if (best !== front) { front = best; ps.forEach((e, i) => e.classList.toggle('front', i === best)); ds.forEach((e, i) => e.classList.toggle('on', i === best)); }
@@ -111,30 +115,48 @@ function receipt(root) {
 }
 
 function tunnel(root) {
-  const sec = $('.tun', root), st = $('.tun-st', sec), w = $('.tun-w', sec), fr = $$('.fr', w), tp = $$('.tp', w), tw = $$('.tw', w), end = $('.tun-end', w), copy = $('.tun-c', sec), D = 640, Z = 12 * D, cols = ['tomato', 'mustard', 'pink', 'sky', 'pickle', 'orange'];
-  const items = []; let p = 0, key = '';
+  const sec = $('.tun', root), st = $('.tun-st', sec), w = $('.tun-w', sec), fr = $$('.fr', w), tp = $$('.tp', w), tw = $$('.tw', w), end = $('.tun-end', w), copy = $('.tun-c', sec), D = 640, Z = 12 * D, P = 760, cols = ['tomato', 'mustard', 'pink', 'sky', 'pickle', 'orange'];
+  const items = []; let p = 0, key = '', most = 2;
+  // A picture or word flying past is painted at four fixed sizes and scaled in between, instead of afresh on every frame.
+  // It is painted at least as large as it is shown, up to twice its size: past that the photo has no more detail to give.
+  const level = z => { const s = P / Math.max(120, P - z); return s > 1 ? most : s > .5 ? 1 : s > .25 ? .5 : .25; };
   track(sec, q => { p = q; }, () => { const m = S.W < S.H, W = S.W, H = S.H; items.length = 0;
-    fr.forEach((e, i) => { const fw = W * .98, fh = H * .98; e.style.cssText = `width:${fw}px;height:${fh}px;left:${-fw / 2}px;top:${-fh / 2}px;--c:var(--${cols[i % 6]})`; items.push({ e, z: -i * D - 200, r: i * 4 }); });
-    const pw = m ? W * .62 : Math.min(W * .4, H * .72); w.style.setProperty('--w', pw + 'px'); const pos = [[-.34, .02, 46, 0], [.34, -.04, -46, 0], [0, -.33, 0, -44], [-.33, .05, 46, 0], [.05, .34, 0, 44], [.34, 0, -46, 0]];
-    tp.forEach((e, i) => { const [x, y, ry, rx] = pos[i]; items.push({ e, z: -(850 + i * 1080), t: `translate3d(${x * W * (m ? .8 : 1)}px,${y * H}px,ZZ) rotateY(${ry}deg) rotateX(${rx}deg)` }); });
-    tw.forEach((e, i) => { e.style.marginLeft = -e.offsetWidth / 2 + 'px'; e.style.marginTop = -e.offsetHeight / 2 + 'px'; items.push({ e, z: -(1450 + i * 2150), word: true }); });
+    // a ring of light is four thin bars: as one big hollow box, its empty middle had to be blended over the whole screen, eight rings deep
+    fr.forEach((e, i) => { e.style.cssText = `--fw:${W * .98}px;--fh:${H * .98}px;--c:var(--${cols[i % 6]})`; items.push({ e, z: -i * D - 200, r: i * 4, bars: [...e.children] }); });
+    const pw = m ? W * .62 : Math.min(W * .4, H * .72); most = clamp(1248 / (pw * (devicePixelRatio || 1)), 1, 2); w.style.setProperty('--w', pw + 'px'); const pos = [[-.34, .02, 46, 0], [.34, -.04, -46, 0], [0, -.33, 0, -44], [-.33, .05, 46, 0], [.05, .34, 0, 44], [.34, 0, -46, 0]];
+    tp.forEach((e, i) => { const [x, y, ry, rx] = pos[i]; items.push({ e, z: -(850 + i * 1080), at: `translate3d(${x * W * (m ? .8 : 1)}px,${y * H}px,`, turn: `rotateY(${ry}deg) rotateX(${rx}deg)` }); });
+    tw.forEach((e, i) => { items.push({ e, z: -(1450 + i * 2150), word: true, at: 'translate3d(0,0,', turn: '' }); });
     end.style.cssText = `width:${W * 1.1}px;height:${H * 1.1}px;left:${-W * .55}px;top:${-H * .55}px;visibility:visible`; items.push({ e: end, z: -Z, end: true }); key = ''; });
   loop(st, () => {
     const n = [p.toFixed(5), S.px.toFixed(3), S.py.toFixed(3)].join(); if (n === key) return; key = n; const cz = ease(span(p, 0, .86)) * .35 * Z + span(p, 0, .86) * .65 * Z;
     st.style.perspectiveOrigin = `${50 + S.px * 16}% ${50 + S.py * 16}%`; w.style.transform = `rotateZ(${deg(Math.sin(p * 6) * 5 * (1 - span(p, .7, .86)))})`;
-    for (const o of items) { const z = o.z + cz, vis = o.end || (z < 640 && z > -5200); if (o.v !== vis) { o.v = vis; o.e.style.visibility = vis ? 'visible' : 'hidden'; } if (!vis) continue; const op = o.end ? 1 : clamp((z + 5200) / 1800) * (o.word ? clamp((420 - z) / 420) : 1); o.e.style.opacity = op.toFixed(2); o.e.style.transform = o.t ? o.t.replace('ZZ', px(z)) : `translateZ(${px(Math.min(z, 640))})` + (o.r !== undefined ? ` rotateZ(${o.r % 8 - 4}deg)` : ''); }
+    for (const o of items) {
+      const z = o.z + cz, vis = o.end || (z < 640 && z > -5200); if (o.v !== vis) { o.v = vis; o.e.style.visibility = vis ? 'visible' : 'hidden'; } if (!vis) continue;
+      const op = (o.end ? 1 : clamp((z + 5200) / 1800) * (o.word ? clamp((420 - z) / 420) : 1)).toFixed(2); if (o.op !== op) { o.op = op; for (const b of o.bars || [o.e]) b.style.opacity = op < 1 ? op : ''; }
+      if (o.at) { const l = level(z); if (o.l !== l) o.e.style.setProperty('--q', o.l = l); o.e.style.transform = `${o.at}${px(z)}) ${o.turn} scale(${1 / l}) translate(-50%,-50%)`; }
+      else o.e.style.transform = `translateZ(${px(Math.min(z, 640))})` + (o.r !== undefined ? ` rotateZ(${o.r % 8 - 4}deg)` : '');
+    }
     const c = ease(span(p, .87, .95)); copy.style.visibility = c > 0 ? 'visible' : 'hidden'; copy.style.opacity = c.toFixed(2); copy.style.clipPath = `inset(${(50 - c * 60).toFixed(1)}% 0)`;
   });
 }
 
 function map(root) {
-  const b = $('.map-b', root), svg = $('svg', b), [o, a, d] = $$('.rd', svg), car = $('.car', svg), stops = $$('.stop', b); let len = 1, cur = 0, tgt = 0, marks = [], vh = 1900;
-  svg.insertAdjacentHTML('afterbegin', '<defs><mask id="rdm" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1400" height="5000"><path fill="none" stroke="#fff" stroke-width="20"/></mask></defs>'); const mk = $('mask path', svg); d.setAttribute('mask', 'url(#rdm)');
+  const b = $('.map-b', root), svg = $('svg', b), o = $('.rd.o', svg), car = $('.car', svg), stops = $$('.stop', b), NS = 'http://www.w3.org/2000/svg'; let len = 1, cur = 0, tgt = 0, marks = [], vh = 1900, legs = [], leg = -1;
+  svg.insertAdjacentHTML('afterbegin', '<defs><mask id="rdm" maskUnits="userSpaceOnUse"><path fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round"/></mask></defs>'); const mask = $('mask', svg), mk = $('path', mask);
+  // The road is laid in short legs, so driving repaints the leg under the car and not the whole map.
+  const roads = ['a', 'd'].map(c => { const g = document.createElementNS(NS, 'g'); svg.insertBefore(g, car); return g; });
   const lay = () => { const r = b.getBoundingClientRect(); if (!r.width) return; const m = S.W < 900; vh = 1000 * r.height / r.width; svg.setAttribute('viewBox', `0 0 1000 ${vh}`); const ys = stops.map((_, i) => vh * (i + .55) / stops.length), pts = [[500, -80]]; stops.forEach((s, i) => { s.style.top = ys[i] / vh * 100 + '%'; s.style.transform = 'translateY(-50%)'; pts.push([s.classList.contains('l') ? (m ? 790 : 470) : (m ? 210 : 530), ys[i]]); if (i < stops.length - 1) pts.push([m ? 500 : i % 2 ? 250 : 750, (ys[i] + ys[i + 1]) / 2]); }); pts.push([500, vh + 20]);
-    let s = `M${pts[0]}`; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2; s += `C${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]} ${p2[1]}`; }
-    [o, a, d, mk].forEach(e => e.setAttribute('d', s)); len = a.getTotalLength(); a.style.strokeDasharray = mk.style.strokeDasharray = len; marks = ys.map(y => { let lo = 0, hi = len; for (let i = 0; i < 14; i++) { const q = (lo + hi) / 2; a.getPointAtLength(q).y < y ? lo = q : hi = q; } return lo; }); cur = -1; };
+    let s = `M${pts[0]}`; const ds = []; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2, c = `C${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]} ${p2[1]}`; s += c; ds.push(`M${p1}${c}`); }
+    o.setAttribute('d', s); roads.forEach(g => g.replaceChildren()); len = 0;
+    legs = ds.map(d => { const [a, y] = roads.map((g, i) => { const e = document.createElementNS(NS, 'path'); e.setAttribute('class', 'rd ' + 'ad'[i]); e.setAttribute('d', d); e.style.visibility = 'hidden'; g.append(e); return e; }), l = a.getTotalLength(), x = a.getBBox(), at = len; y.style.strokeDashoffset = at % 42; len += l; return { d, a, y, l, at, x }; });
+    marks = stops.map((_, i) => legs[i * 2 + 1].at); leg = -1; cur = -1; };
+  const draw = l => {
+    let n = legs.findIndex(g => l < g.at + g.l); if (n < 0) n = legs.length - 1; const g = legs[n], on = l - g.at;
+    if (n !== leg) { leg = n; legs.forEach((g, i) => { const v = i <= n ? '' : 'hidden'; g.a.style.visibility = g.y.style.visibility = v; g.a.style.strokeDasharray = i === n ? g.l : ''; g.a.style.strokeDashoffset = ''; i === n ? g.y.setAttribute('mask', 'url(#rdm)') : g.y.removeAttribute('mask'); }); mk.setAttribute('d', g.d); mk.style.strokeDasharray = g.l; const { x, y, width: w, height: h } = g.x; for (const [k, v] of [['x', x - 12], ['y', y - 12], ['width', w + 24], ['height', h + 24]]) mask.setAttribute(k, v); }
+    g.a.style.strokeDashoffset = mk.style.strokeDashoffset = g.l - on; const p = g.a.getPointAtLength(on), q = on + 6 > g.l && legs[n + 1] ? legs[n + 1].a.getPointAtLength(on + 6 - g.l) : g.a.getPointAtLength(Math.min(g.l, on + 6)); return [p, q];
+  };
   track(b, (_, y) => { tgt = clamp((y + S.H * .62) / b.offsetHeight); }, lay);
-  let c2 = 0; loop(b, dt => { c2 += (tgt - c2) * (1 - Math.exp(-6 * dt)); if (Math.abs(c2 - cur) < .0002) return; cur = c2; const l = len * cur; a.style.strokeDashoffset = mk.style.strokeDashoffset = len - l; const p = a.getPointAtLength(l), q = a.getPointAtLength(Math.min(len, l + 6)); const an = Math.atan2(q.y - p.y, q.x - p.x) * 57.3, left = q.x < p.x; car.setAttribute('transform', `translate(${p.x} ${p.y - 16}) rotate(${left ? an - 180 : an}) scale(${left ? -1.2 : 1.2} 1.2)`);
+  let c2 = 0; loop(b, dt => { if (!legs.length) return; c2 += (tgt - c2) * (1 - Math.exp(-6 * dt)); if (Math.abs(c2 - cur) < .0002) return; cur = c2; const l = len * cur, [p, q] = draw(l); const an = Math.atan2(q.y - p.y, q.x - p.x) * 57.3, left = q.x < p.x; car.setAttribute('transform', `translate(${p.x} ${p.y - 16}) rotate(${left ? an - 180 : an}) scale(${left ? -1.2 : 1.2} 1.2)`);
     stops.forEach((s, i) => { const v = l > marks[i] - 60; if (s._l !== v) { s._l = v; s.classList.toggle('lit', v); if (v) setTimeout(() => s.classList.add('set'), 950); else s.classList.remove('set'); } }); });
   stops.forEach(s => { on(s, 'click', () => s.classList.toggle('on')); if (S.fine) { on(s, 'pointerenter', () => s.classList.add('on')); on(s, 'pointerleave', () => s.classList.remove('on')); } });
 }

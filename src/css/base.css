@@ -35,6 +35,8 @@ main{display:block;position:relative;overflow-x:clip;background:var(--cream)}
 .ph.fill{position:absolute;inset:0;aspect-ratio:auto;border-radius:0}.ph.bleed{border-radius:0;max-height:92vh;width:100%}
 @media(hover:hover){.ph:hover::after{opacity:1}.ph.duo:hover img,a:hover>.ph.duo img,button:hover>.ph.duo img{filter:none}}
 /* reveals */
+/* its own layer while it opens: the picture is painted once and only its edge moves */
+.js [data-r]:not(.dn) img{will-change:transform}
 .js [data-r]{background:none}.js [data-r] img{transition:clip-path 1.4s var(--io),--sl 1.4s var(--io),filter .7s var(--out)}
 .js [data-r="clip"] img{clip-path:inset(100% 0 0 0)}.js [data-r="iris"] img{clip-path:circle(0 at 50% 60%)}.js [data-r="wide"] img{clip-path:inset(34% 38% round 8px)}
 .js [data-r="clip"].in img,.js [data-r="wide"].in img{clip-path:inset(0)}.js [data-r="iris"].in img{clip-path:circle(120% at 50% 60%)}
@@ -89,5 +91,5 @@ main{display:block;position:relative;overflow-x:clip;background:var(--cream)}
 
 .offs .btn.big{font-size:22px}
 /* until the live burger is in, pictures and textures further down the page stay out of its way */
-.wait3d main>section:not(:first-child),.wait3d main>section:not(:first-child) *,.wait3d main>section:not(:first-child) ::before{background-image:none!important}
+.later,.later *,.later ::before,.wait3d main>section:not(:first-child),.wait3d main>section:not(:first-child) *,.wait3d main>section:not(:first-child) ::before{background-image:none!important}
 .ph img{transition:opacity .4s}img[data-src]{opacity:0}
