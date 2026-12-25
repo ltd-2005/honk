@@ -10,7 +10,7 @@ export function stretchWord(el, base, amp, live = () => true) {
 }
 
 function lane(root, ready) {
-  const run = $('.run', root), st = $('.stage', run), world = $('.world', st), segs = $$('.seg', world), words = $$('.word', world), discs = $$('.disc', world), sheets = $$('.sheet', world), lists = $$('.roadlist', world), ground = $('.ground', world), hword = $('.hword', world), hgoose = $('.hgoose', world), panes = $$('.panes i', world), hill = $('.hill', st), hcopy = $('.hcopy', st), dock = $('.dock', st), sides = $$('.side', st), rail = $('.rail', st), dots = $$('li', rail), cv = $('.burger3d', st), hfall = $('.hfall', st);
+  const run = $('.run', root), st = $('.stage', run), world = $('.world', st), segs = $$('.seg', world), words = $$('.word', world), discs = $$('.disc', world), sheets = $$('.sheet', world), lists = $$('.roadlist', world), ground = $('.ground', world), hword = $('.hword', world), panes = $$('.panes i', world), hill = $('.hill', st), hcopy = $('.hcopy', st), dock = $('.dock', st), sides = $$('.side', st), rail = $('.rail', st), dots = $$('li', rail), cv = $('.burger3d', st), hfall = $('.hfall', st);
   const CH = 2100, C0 = i => 900 + i * CH, TILT = 58, N = words.length, END = C0(N - 1) + 2000;
   let k = 1, P = 1100, keys = [], total = 1, dw = 0, burger = null, cur = { s: 0, tilt: 0, q: 0, out: 0 }, drop = { y: 7, sq: 0 }, spin = 0, dirty = true;
   const paneSpec = [[-.44, .1, .2, .3], [-.2, .02, .17, .26], [.36, .06, .22, .34], [-.4, .5, .19, .36], [.12, .56, .2, .34], [.42, .5, .2, .4]];
@@ -19,8 +19,7 @@ function lane(root, ready) {
     segs.forEach((e, i) => { const a = i ? C0(i) - 60 : -700, b = i < N - 1 ? C0(i + 1) - 60 : END + 2600; e.style.bottom = a + 'px'; e.style.height = b - a + 'px'; e._a = a; e._b = b; });
     words.forEach((e, i) => { e._d = C0(i) + 330; e.style.bottom = e._d + 'px'; e.style.marginLeft = -e.offsetWidth / 2 + 'px'; const f = Math.min(1, 940 / e.offsetWidth); e._f = f; discs[i].style.bottom = e._d - 360 + 'px'; });
     sheets.forEach((e, i) => { e._d = C0(i) + 780; e.style.bottom = e._d + 'px'; }); lists.forEach((e, i) => { e._d = C0(i) + 1520; e.style.bottom = e._d + 'px'; $$('li', e).forEach((l, j, a) => { l._d = e._d + (a.length - j - .5) * 112; }); });
-    const tall = W < H, fs = tall ? W * .92 / 1.72 : Math.min(W * .325, H * .68); dw = H * (tall ? .47 : .285) / k; hword.style.fontSize = fs / k + 'px'; hword.style.letterSpacing = tall ? '.035em' : ''; hword.style.bottom = dw + 'px'; hword.style.width = W / k + 'px'; hword.style.marginLeft = -W / k / 2 + 'px';
-    const gh = fs * (tall ? .98 : 1.02) / k, gw = gh * 250 / 365; hgoose.style.cssText = `width:${gw}px;height:${gh}px;bottom:${dw}px;margin-left:${-W / k * (tall ? .23 : .185) - gw / 2}px`;
+    const tall = W < H, fs = tall ? (W - 16) * .92 / 1.72 : Math.min(W * .325, H * .68); dw = H * (tall ? .47 : .285) / k; hword.style.fontSize = fs / k + 'px'; hword.style.letterSpacing = tall ? '.035em' : ''; hword.style.bottom = dw + 'px'; hword.style.width = W / k + 'px'; hword.style.marginLeft = -W / k / 2 + 'px';
     panes.forEach((p, i) => { const [x, y, w, h] = paneSpec[i]; p.style.width = W / k * w + 'px'; p.style.height = H / k * h * .9 + 'px'; p.style.marginLeft = W / k * (x - w / 2) + 'px'; p.style.bottom = H / k * y + 'px'; });
     // scroll pixels -> distance along the road, with a pause at each sheet
     keys = [[0, 0], [H * 1.1, 520]]; const go = (s, f = .95) => { const [a, b] = keys[keys.length - 1]; keys.push([a + (s - b) * k * f, s]); };
@@ -38,8 +37,7 @@ function lane(root, ready) {
     st.style.perspectiveOrigin = `${50 + S.px * 5 * (tilt / TILT)}% ${15 + S.py * 4 * (tilt / TILT)}%`;
     ground.style.transform = `translateY(${px(-Math.floor(s / 72) * 72 + 500)}) translateZ(-60px)`; show(ground, tilt > 1 && out < 1);
     segs.forEach((e, i) => { show(e, e._b > s - 700 && e._a < s + 3400); const f = i === 0 ? lerp(5, 1, ease(span(q, .1, .85))) : i === N - 1 ? lerp(1, 7, ease(out)) : 1; e.style.transform = `translateZ(${i ? i * .4 : 0}px) scaleX(${f.toFixed(3)})`; });
-    const hero = q < 1.02 && s < dw + 900; show(hword, hero); show(hgoose, hero); panes.forEach((p, i) => { show(p, q < .8); p.style.transform = `translate3d(${px(S.px * -(14 + i * 7))},${px(S.py * -(10 + i * 5))},0) skewX(-7deg)`; p.style.opacity = (1 - span(q, .1, .7)).toFixed(2); });
-    if (hero) hgoose.style.transform = `translateY(${px((1 - ease(cur.g || 0)) * 260)}) translateX(${px(S.px * 12)}) rotateX(${deg(-tilt * .9)}) translateZ(1px)`, hgoose.style.clipPath = q < .5 ? `inset(-20% -20% ${(52 * (1 - span(q, .1, .4))).toFixed(1)}% -20%)` : '';
+    const hero = q < 1.02 && s < dw + 900; show(hword, hero); panes.forEach((p, i) => { show(p, q < .8); p.style.transform = `translate3d(${px(S.px * -(14 + i * 7))},${px(S.py * -(10 + i * 5))},0) skewX(-7deg)`; p.style.opacity = (1 - span(q, .1, .7)).toFixed(2); });
     for (let i = 0; i < N; i++) {
       const w = words[i], d = w._d - s, on = q > .6 && d < 1350 && d > -420; show(w, q > .5 && d < 2600 && d > -520); show(discs[i], q > .5 && d < 2600 && d > -900);
       if (w._up !== on) { w._up = on; gsap.to(w._a, { a: on ? 1 : 0, duration: on ? 1.2 : .5, ease: on ? 'elastic.out(1,.62)' : 'power2.in', onUpdate: () => { dirty = true; } }); }
@@ -58,11 +56,10 @@ function lane(root, ready) {
   const word = stretchWord(hword, () => S.W < S.H ? 56 : 100, S.W < S.H ? 20 : 62, () => cur.q < .4);
   loop(st, dt => { word(dt); if (cur.q < .98 && burger && !S.reduced && !S.low) { spin += dt * .16; dirty = true; } if (dirty || S.moving) { dirty = false; paint(); } });
   document.fonts.ready.then(() => { layout(); paint(); });
-  const intro = () => { if (S.reduced) { drop.y = 0; cur.g = 1; dirty = true; return; } const u = () => { dirty = true; }; gsap.timeline({ onUpdate: u }).to(drop, { y: 0, duration: .55, ease: 'power2.in' }, .1).to(drop, { sq: .3, duration: .09, ease: 'power2.out' }).to(drop, { sq: 0, duration: 1.1, ease: 'elastic.out(1,.32)' }).to(cur, { g: 1, duration: .8, ease: 'back.out(1.6)' }, .75).add(() => { const g = $('svg', hgoose); g.classList.add('honking'); honk(); setTimeout(() => g.classList.remove('honking'), 420); }, 1.3); gsap.from(hword.children, { yPercent: 130, scaleY: 1.6, transformOrigin: '50% 100%', duration: 1.1, stagger: .07, ease: 'expo.out', clearProps: 'transform' }); gsap.from('.hcopy h1', { opacity: 0, duration: .8, delay: .5 }); };
+  const intro = () => { if (S.reduced) { drop.y = 0; dirty = true; return; } const u = () => { dirty = true; }; gsap.timeline({ onUpdate: u }).to(drop, { y: 0, duration: .55, ease: 'power2.in' }, .1).to(drop, { sq: .3, duration: .09, ease: 'power2.out' }).to(drop, { sq: 0, duration: 1.1, ease: 'elastic.out(1,.32)' }).add(() => honk(), 1.3); gsap.from(hword.children, { yPercent: 130, scaleY: 1.6, transformOrigin: '50% 100%', duration: 1.1, stagger: .07, ease: 'expo.out', clearProps: 'transform' }); gsap.from('.hcopy h1', { opacity: 0, duration: .8, delay: .5 }); };
   let dead = false; onClean(() => { dead = true; burger?.dispose(); });
   import('./burger.js').then(m => { if (dead) return; burger = m.createBurger(cv, { low: S.low }); burger.resize(S.W, S.H); dirty = true; ready(); }).catch(() => { document.documentElement.classList.add('nogl'); ready(); });
   on($('[data-drive]', root), 'click', e => { e.preventDefault(); e.stopPropagation(); honk(); lenis.scrollTo(run.offsetTop + keys[2][0] + S.H * .2, { duration: 3.2, easing: t => 1 - Math.pow(1 - t, 3) }); });
-  on(hgoose, 'click', () => honk());
   return intro;
 }
 
