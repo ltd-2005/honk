@@ -91,7 +91,6 @@ function belt(root) {
   });
 }
 
-function hatches(root) { const hs = $$('.hatch', root); hs.forEach((h, i) => { h.style.setProperty('--h', i); $$('.slats i', h).forEach((s, j) => s.style.setProperty('--n', j)); const b = $('button', h), open = () => hs.forEach(o => { o.classList.toggle('on', o === h); $('button', o).setAttribute('aria-expanded', o === h); }); on(b, 'click', open); if (S.fine) on(h, 'pointerenter', open); }); }
 
 function receipt(root) {
   const sec = $('.rcpt', root), st = $('.rcpt-st', sec), pa = $('.paper', sec), [wl, wr] = $$('.rcpt-w', sec), pr = $('.printer', sec), g = $('.rcpt-g', sec); let h = 1000, p = 0, last = 0, jit = 0, buzz = 0;
@@ -135,4 +134,4 @@ function map(root) {
 
 export function birds(root) { $$('[data-bird]', root).forEach((b, i) => { b.style.setProperty('--i', i); on(b, 'click', () => { const was = b.classList.contains('on'); $$('[data-bird]', root).forEach(o => o.classList.remove('on')); if (!was || S.fine) b.classList.add('on'); honk(.8 + i * .1); }); on(b, 'pointerleave', () => { if (S.fine) b.classList.remove('on'); }); }); }
 
-export function mountHome(root, ready) { const intro = lane(root, ready); pour(root); belt(root); hatches(root); receipt(root); tunnel(root); map(root); birds(root); return intro; }
+export function mountHome(root, ready) { const intro = lane(root, ready); pour(root); belt(root); receipt(root); tunnel(root); map(root); birds(root); return intro; }
