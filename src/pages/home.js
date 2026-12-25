@@ -27,7 +27,6 @@ export const home = {
     <div class="ground"></div>
     <div class="seg first" style="--bg:var(--tomato)"></div>
     <div class="panes"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="hgoose">${goose({ hat: 'none' })}</div>
     <div class="hword" aria-hidden="true"><span>h</span><span>o</span><span>n</span><span>k</span></div>
     ${LANE.map((l, i) => `
     ${i ? `<div class="seg" data-i="${i}" style="--bg:var(--${l.c})"></div>` : ''}
