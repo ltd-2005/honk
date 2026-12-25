@@ -55,9 +55,27 @@ addEventListener('keydown', e => { if (!mo.classList.contains('on')) return; if 
 const sb = $('.b-snd'); sb.setAttribute('aria-pressed', soundOn); sb.addEventListener('click', () => { setSound(!soundOn); sb.setAttribute('aria-pressed', soundOn); honk(); });
 
 // ---- scrollbar that never leaves, and the exact-follow cursor
-const bar = $('.sb i'), track0 = $('.sb'); let grab = null, bk = ''; gsap.ticker.add(() => { const max = lenis.limit || 1, th = Math.max(44, S.H * S.H / (max + S.H)), y = S.y / max * (S.H - 6 - th), k = th.toFixed(0) + y.toFixed(1); if (k !== bk) { bk = k; bar.style.height = th + 'px'; bar.style.transform = `translateY(${y}px)`; } });
-bar.addEventListener('pointerdown', e => { grab = [e.clientY, S.y]; bar.setPointerCapture(e.pointerId); }); bar.addEventListener('pointermove', e => { if (grab) lenis.scrollTo(grab[1] + (e.clientY - grab[0]) / (S.H - bar.offsetHeight) * lenis.limit, { immediate: true }); }); bar.addEventListener('pointerup', () => { grab = null; });
-const cur = $('.cur'), cb = $('b', cur); if (S.fine) addEventListener('pointermove', e => { cur.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0)`; const t = e.target, l = t.closest?.('.plate,.bh canvas,.g,.pt-hero,.hold'), s = !l ? '' : l.matches('.plate,canvas') ? 'drag' : l.matches('.g') ? 'open' : l.matches('.hold') ? '' : 'pop'; if (cb.textContent !== s) { cb.textContent = s; cur.classList.toggle('lab', !!s); } cur.classList.toggle('on', !!t.closest?.('a,button,input,select,label')); }, { passive: true });
+const rail = $('.sb'), thumb = $('i', rail), PAD = 3;
+let railH = rail.clientHeight, grab = null, lastMax = -1, shown = { h: 60, y: 0 }, off = { h: 0, y: 0 }, painted = '';
+new ResizeObserver(() => { railH = rail.clientHeight; }).observe(rail);
+const thumbAt = () => { const max = Math.max(1, lenis.limit), room = railH - PAD * 2, h = Math.min(room, Math.max(44, room * S.H / (max + S.H))); return { max, h, travel: room - h, y: clamp(S.y / max) * (room - h) }; };
+gsap.ticker.add((_, delta) => {
+  const t = thumbAt();
+  // a page change or an opening panel changes the page length: glide to the new size instead of jumping
+  if (t.max !== lastMax) { if (!grab && !S.reduced) off = { h: shown.h - t.h, y: shown.y - t.y }; lastMax = t.max; }
+  const k = grab ? 0 : Math.exp(-delta / 110); off.h = Math.abs(off.h) < .3 ? 0 : off.h * k; off.y = Math.abs(off.y) < .3 ? 0 : off.y * k;
+  shown = { h: t.h + off.h, y: t.y + off.y };
+  const key = shown.h.toFixed(1) + '|' + shown.y.toFixed(1); if (key === painted) return; painted = key;
+  thumb.style.height = shown.h + 'px'; thumb.style.transform = `translateY(${shown.y}px)`;
+});
+rail.addEventListener('pointerdown', e => {
+  if (e.button) return; e.preventDefault(); const t = thumbAt();
+  if (e.target === thumb) { grab = { at: e.clientY, from: S.y }; rail.setPointerCapture(e.pointerId); rail.classList.add('drag'); }
+  else lenis.scrollTo(clamp((e.clientY - PAD - t.h / 2) / Math.max(1, t.travel)) * t.max, { duration: .9, immediate: S.reduced, easing: x => 1 - Math.pow(1 - x, 4) });
+});
+rail.addEventListener('pointermove', e => { if (!grab) return; const t = thumbAt(); lenis.scrollTo(clamp(grab.from + (e.clientY - grab.at) / Math.max(1, t.travel) * t.max, 0, t.max), { immediate: true }); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => rail.addEventListener(n, () => { grab = null; rail.classList.remove('drag'); }));
+const cur = $('.cur'), cb = $('b', cur); if (S.fine) addEventListener('pointermove', e => { cur.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0)`; const t = e.target, l = t.closest?.('.plate,.bh canvas,.g,.pt-hero,.hold'), s = !l ? '' : l.matches('.plate,canvas') ? 'drag' : l.matches('.g') ? 'open' : l.matches('.hold') ? '' : 'pop'; if (cb.textContent !== s) { cb.textContent = s; cur.classList.toggle('lab', !!s); } cur.classList.toggle('on', !!t.closest?.('a,button,input,select,label,.sb')); }, { passive: true });
 
 // ---- first paint
 clicks(); const cover = $('.cover'), t0 = performance.now(), page = document.body.dataset.page;
