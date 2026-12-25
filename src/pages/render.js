@@ -4,18 +4,23 @@ import { used, goose, icon, btn, food } from './helpers.js';
 import { foot } from './foot.js';
 import { PAGES } from '../data/menu.js';
 import { PHOTOS } from '../data/images.js';
-import { findPhoto } from './photo-files.js';
+import { hasPhoto, photo } from './photo-files.js';
 const all = { index: home, ...inner }, HERO3D = ['index', 'big-honk']; // pages that open on the live burger: its model is fetched before anything else
 export const PAGE_FILES = Object.keys(all);
 const out = {};
 for (const k of PAGE_FILES) out[k] = all[k].html();
 // on those pages every picture waits for the burger: src/js/core.js hands the addresses back
-for (const k of HERO3D) out[k] = out[k].replace(/<img [^>]+>/g, t => t.replace(/ (src|srcset)=/g, ' data-$1=').replaceAll('/images/', './images/').replaceAll('/food/', './food/'));
+for (const k of HERO3D) out[k] = out[k].replace(/<(?:img|source) [^>]+>/g, t => t.replace(/ (src|srcset)=/g, ' data-$1=').replaceAll('/images/', './images/').replaceAll('/food/', './food/'));
 const dupes = used.filter((n, i) => used.indexOf(n) !== i), missing = Object.keys(PHOTOS).filter(n => !PHOTOS[n].kind && !used.includes(n));
 if (dupes.length || missing.length) throw new Error(`Image slots: ${used.length} used, duplicates [${dupes}], missing [${missing}]`);
 
-// real photos of a surface take over from its baked texture as soon as the file is there
-const backdrops = Object.entries(PHOTOS).filter(([s, p]) => p.kind === 'surface' && findPhoto(s)).map(([s, p]) => `body ${p.css}{background-image:linear-gradient(${p.veil} 0 0),url("./images/${findPhoto(s)}");background-size:cover;background-position:center;background-blend-mode:normal}`).join('');
+// real photos of a surface take over from its baked texture as soon as the file is there: WebP first, then AVIF for browsers that can pick by type
+const surfaces = Object.keys(PHOTOS).filter(s => PHOTOS[s].kind === 'surface' && hasPhoto(s));
+const lay = (s, img) => `body ${PHOTOS[s].css}{background-image:linear-gradient(${PHOTOS[s].veil} 0 0),${img}`;
+const backdrops = surfaces.map(s => `${lay(s, `url(".${photo(s).src}")`)};background-size:cover;background-position:center;background-blend-mode:normal}`).join('')
+  + `@supports (background-image:image-set(url("a") type("image/avif"))){${surfaces.filter(s => photo(s).avif).map(s => `${lay(s, `image-set(url(".${photo(s).avif}") type("image/avif"),url(".${photo(s).src}") type("image/webp"))`)}}`).join('')}}`;
+// the surface a page opens on is asked for before the styles are read
+const first = k => surfaces.filter(s => PHOTOS[s].opens === k).map(s => { const { src, avif } = photo(s); return `<link rel="preload" as="image" href="${avif || src}" type="image/${avif ? 'avif' : 'webp'}" fetchpriority="high">\n`; }).join('');
 
 const links = PAGES.map(([h, n, d, c]) => `<li><a href="${h}.html" data-c="${c}"><span class="mn">${n}</span><span class="md">${d}</span></a></li>`).join('');
 export function renderPage(k) {
@@ -32,12 +37,12 @@ export function renderPage(k) {
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
-<style>html{background:#0C0807}.js .cover{position:fixed;inset:0;z-index:90;background:#0C0807}</style>
+${first(k)}<style>html{background:#0C0807}.js .cover{position:fixed;inset:0;z-index:90;background:#0C0807}</style>
 <script>document.documentElement.classList.add('js');(function(){var m=function(q){return matchMedia(q).matches},n=navigator,slow=!!n.connection&&(n.connection.saveData||/2g|3g/.test(n.connection.effectiveType||'')||n.connection.downlink>0&&n.connection.downlink<3),low=window.__low=m('(hover:none),(pointer:coarse)')||m('(max-width:600px)')||(n.hardwareConcurrency||8)<=4||(n.deviceMemory||8)<=4,lite=window.__lite=low||slow;${HERO3D.includes(k) ? `var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href='./models/burger'+(lite?'-lite':'')+'.glb';document.head.appendChild(l);document.documentElement.classList.add('wait3d')` : ''}})()</script>
 <link rel="stylesheet" href="/src/css/base.css">
 <link rel="stylesheet" href="/src/css/home.css">
 <link rel="stylesheet" href="/src/css/pages.css">
-<link rel="stylesheet" href="/src/css/textures.css">${backdrops ? `\n<style>${backdrops}</style>` : ''}
+<link rel="stylesheet" href="/src/css/textures.css">${surfaces.length ? `\n<style>${backdrops}</style>` : ''}
 <link rel="stylesheet" href="/src/css/foot.css">
 </head>
 <body data-page="${k}">

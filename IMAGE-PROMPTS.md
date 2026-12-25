@@ -6,11 +6,11 @@
 
 1. Copy the whole quoted block under a picture into your image tool. Each block works on its own.
 2. Save the result under the file name in its heading, for example `1-the-pondbury-window-at-3-am.jpg`.
-3. Send it in the project, or put it in `public/images/` in place of the file that is there.
+3. Send it in the project at full size, or run `npm run photos -- <folder>` on the folder it is in. That takes the Gemini sparkle out of the corner and makes the sharp, light versions the site uses.
 
 **File names:** each one starts with its number in this file, followed by what it shows. The numbers run from 1 to 33 with no gaps, so it is easy to see which pictures are still missing. The site goes by the words and ignores the number, so `1-the-pondbury-window-at-3-am.jpg` and `the-pondbury-window-at-3-am.jpg` both work. JPG, PNG, WebP and AVIF all work.
 
-Sizes are the smallest that look sharp. Larger is fine in the same shape. Keep each file under about 600 KB.
+Sizes are the smallest that look sharp. Larger is fine in the same shape, and there is no need to compress anything first.
 
 ## Batches
 
@@ -32,7 +32,7 @@ Make each batch in one sitting, with the same tool and settings, so its pictures
 
 Most photos are shown whole, in the shape given, with slightly rounded corners added by the site. These are different, and their prompts already allow for it:
 
-- **Photos 14 and 20** fill the whole screen. A phone shows only the middle 26% of the width of photo 20 and the middle 29% of photo 14, and giant words cover the lower left.
+- **Photos 14 and 20** fill the whole screen. A phone shows only the middle 26% of the width of photo 20 and the 29% around the sign in photo 14, and giant words cover the lower left.
 - **Photos 1 and 10** run the full width and lose a little at the top and bottom on wide screens.
 - **Photo 11** shows its full width but only about the lower 60% of its height on wide screens. Phones show the full height and roughly the part from 40% to 90% of the width.
 - **Photos 26 to 33** fill the whole screen behind words and moving objects. A phone shows about the middle 30% of the width, so they are surfaces with no single subject that could be cut in half. A thin veil of the section's colour goes over each one.
@@ -42,7 +42,7 @@ Photos 2, 4, 5, 6, 7, 8, 9, 17, 18, 19 and 24 appear in black and white first, t
 ## Rules for the edges
 
 - The photo runs off all four sides: no border, frame, mat, rounded corners, drop shadow, letterbox bars or vignette. It must never look like a photo of a printed picture.
-- A prompt cannot remove a mark that the tool itself stamps in a corner. Make the picture again or use another tool, and do not save that file.
+- A prompt cannot remove a mark that the tool itself stamps in a corner. The Gemini sparkle is the exception: `npm run photos` takes it out cleanly. For any other mark, make the picture again or use another tool.
 
 ## Rules for people and words
 

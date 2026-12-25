@@ -1,7 +1,8 @@
-// Renders the branded placeholder photos. Replace any file in public/images with a real one of the same name.
+// Draws a branded stand-in for every photo that has no file in public/images yet. Real photos are never touched.
 import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { ORDER, PHOTOS, fileName } from '../src/data/images.js';
+import { hasPhoto } from '../src/pages/photo-files.js';
 const font = 'data:font/woff2;base64,' + readFileSync('public/fonts/anybody.woff2').toString('base64');
 const body = 'data:font/woff2;base64,' + readFileSync('public/fonts/gabarito.woff2').toString('base64');
 const C = [['#F0371E', '#C92410', '#FFF3DC'], ['#FFB71B', '#F09A00', '#1B100C'], ['#5B2A8C', '#451C70', '#FFF3DC'], ['#1E7A46', '#145C33', '#FFF3DC'], ['#2367E8', '#174EB8', '#FFF3DC'], ['#FF9EC7', '#F67FB1', '#1B100C'], ['#FF7A1F', '#E2620A', '#1B100C'], ['#FFF3DC', '#F1DFBB', '#1B100C']];
@@ -15,7 +16,7 @@ const shapes = [
 mkdirSync('public/images', { recursive: true });
 const br = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const only = process.argv.slice(2).map(Number);
-const jobs = ORDER.map((s, i) => [i + 1, PHOTOS[s], fileName(s)]).filter(([n, p]) => !p.kind && ( !only.length || only.includes(n)));
+const jobs = ORDER.map((s, i) => [i + 1, PHOTOS[s], fileName(s)]).filter(([n, p]) => !p.kind && !hasPhoto(ORDER[n - 1]) && ( !only.length || only.includes(n)));
 await Promise.all([0, 1, 2, 3].map(async t => {
   const p = await br.newPage();
   for (const [n, { w, h, alt: what }, file] of jobs.filter((_, i) => i % 4 === t)) {
