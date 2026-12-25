@@ -18,7 +18,7 @@ function mount(page) {
     else { common(main); const f = PAGE_MOUNT[page]; f?.(main, res); if (page !== 'big-honk') res(); }
   });
   // the footer and the photos below wait for the page's main object, for twelve seconds at most
-  const hero = Promise.race([wait, new Promise(r => setTimeout(r, 12000))]); hero.then(() => { doc.classList.remove('hold'); open(); }); hero.then(() => { if (me === visit) ahead(document.body); });
+  const hero = Promise.race([wait, new Promise(r => setTimeout(r, 12000))]); hero.then(() => { doc.classList.remove('wait3d'); open(); }); hero.then(() => { if (me === visit) ahead(document.body); });
   eyes(document.body); tapes(main); footer(hero); measure();
   return Promise.race([wait, new Promise(r => setTimeout(r, 3200))]).then(() => intro);
 }

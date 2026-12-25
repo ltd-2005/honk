@@ -3,7 +3,7 @@ import { goose, food, icon } from '../js/art.js';
 export { goose, food, icon };
 export const used = [];
 export const img = (n, cls = '', extra = '') => {
-  const [w, h, , alt] = IMAGES[n - 1], id = String(n).padStart(2, '0');
+  const [w, h, , alt] = IMAGES[n], id = String(n).padStart(2, '0');
   used.push(n);
   return `<figure class="ph ${cls}" style="--r:${w}/${h}" data-ph ${extra}><img src="/images/img-${id}.jpg" width="${w}" height="${h}" alt="${alt}" loading="lazy" fetchpriority="low" decoding="async"></figure>`;
 };

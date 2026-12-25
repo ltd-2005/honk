@@ -89,5 +89,5 @@ main{display:block;position:relative;overflow-x:clip;background:var(--cream)}
 
 .offs .btn.big{font-size:22px}
 /* until the live burger is in, pictures and textures further down the page stay out of its way */
-.hold main>section:not(:first-child),.hold main>section:not(:first-child) *,.hold main>section:not(:first-child) ::before{background-image:none!important}
+.wait3d main>section:not(:first-child),.wait3d main>section:not(:first-child) *,.wait3d main>section:not(:first-child) ::before{background-image:none!important}
 .ph img{transition:opacity .4s}img[data-src]{opacity:0}

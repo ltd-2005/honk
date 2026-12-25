@@ -1,6 +1,6 @@
 # honk: every image prompt in one file
 
-This file holds all the image prompts for the site: 24 photos, the footer picture, and eight optional background photos. The other 26 photo slots are listed at the end without a prompt, until it is decided whether the site keeps them.
+This file holds all the image prompts for the site: 24 photos, the footer picture, and eight optional background photos. Every photo slot on the site has a prompt here.
 
 ## How to use it
 
@@ -8,7 +8,7 @@ This file holds all the image prompts for the site: 24 photos, the footer pictur
 2. Save the result as a JPEG under **exactly** the file name in the heading. The site finds photos by name.
 3. Send it in the project, or put it in `public/images/` over the placeholder. Background photos go in `public/backdrops/` instead.
 
-The numbers in the file names belong to places on the site, so they are not in order here. The prompts are ordered by batch.
+The numbers in the file names belong to places on the site, so they are not in order here, and some numbers are not used. The prompts are ordered by batch.
 
 Sizes are the smallest that look sharp. Larger is fine in the same shape. Keep each file under about 600 KB.
 
@@ -267,7 +267,7 @@ Some photos appear in black and white first, then turn to colour under the point
 
 ## `footer-pond.jpg`: the footer picture
 
-**Where:** the bottom of every page. One extra on top of the 50.
+**Where:** the bottom of every page. One extra on top of the 24.
 
 **Size:** 2400 x 1000, 12:5.
 
@@ -544,7 +544,7 @@ Some photos appear in black and white first, then turn to colour under the point
 
 ## `img-41.jpg`: pickle slice held up to the light
 
-**Where:** the gallery page, third picture. Shown whole, square. It also opens larger when clicked.
+**Where:** the gallery page, fourth picture. Shown whole, square. It also opens larger when clicked.
 
 **Size:** 1000 x 1000, 1:1.
 
@@ -564,7 +564,7 @@ Some photos appear in black and white first, then turn to colour under the point
 
 ## `img-43.jpg`: row of shakes, one missing
 
-**Where:** the gallery page, fifth picture. Shown whole. It also opens larger when clicked. Black and white until hovered.
+**Where:** the gallery page, third picture. Shown whole. It also opens larger when clicked. Black and white until hovered.
 
 **Size:** 1500 x 1000, 3:2.
 
@@ -586,7 +586,7 @@ Some photos appear in black and white first, then turn to colour under the point
 
 # Optional: eight background photos
 
-Every background on the site already has a drawn texture, so nothing is missing without these. They are the eight places where a real photo would look richer. They are extra to the 50 photos.
+Every background on the site already has a drawn texture, so nothing is missing without these. They are the eight places where a real photo would look richer. They are extra to the 24 photos.
 
 ### How to use a photo
 
@@ -662,38 +662,3 @@ Each photo fills the whole screen behind words and moving objects. A laptop show
 **Where:** the night shift page, top of the page. The site draws its own big yellow moon at the upper right.
 
 > Photograph of a clear night sky over a small country town, seen from the ground looking up. Near-black sky (#0C0807) with a faint plum tint, a loose scatter of small stars, two thin torn clouds lit from below by a weak pink town glow along the bottom edge. COMPOSITION: the clouds drift in from the left at different heights, the stars are denser at the upper left, and the upper right is left empty and dark because a moon is added there later. EDGE TO EDGE: sky fills the whole picture and runs off all four sides, with no roofs, trees, wires, horizon, border, vignette or watermark. No moon, no Milky Way arch, no people, no planes, no text. 24 mm lens, long exposure without star trails, fine natural grain, 2560 x 1600, 16:10.
-
----
-
-# Photo slots without a prompt yet
-
-These 26 are on the site as placeholders. Their prompts wait until it is decided how many photos the site keeps.
-
-| File | Page and section | Size | What it shows |
-|---|---|---|---|
-| img-01.jpg | home, lane | 1200 x 900 | The big honk burger, three-quarter view, cheese mid-drip |
-| img-02.jpg | home, lane | 1200 x 900 | Fries spilling out of a tipped carton |
-| img-03.jpg | home, lane | 1200 x 900 | Three fizz cups under a neon sign, condensation on the lids |
-| img-04.jpg | home, belt | 960 x 1200 | The big honk on a red tray |
-| img-05.jpg | home, belt | 960 x 1200 | Dropped fries in a paper cone |
-| img-06.jpg | home, belt | 960 x 1200 | Onion hoops hung on a straw |
-| img-07.jpg | home, belt | 960 x 1200 | Pink slip shake with a bent spoon |
-| img-08.jpg | home, belt | 960 x 1200 | Loud tenders with a pot of siren sauce |
-| img-09.jpg | home, belt | 960 x 1200 | Bumper pie, one corner bitten |
-| img-10.jpg | gallery | 1200 x 1500 | Flat-top grill, patties hitting the steel |
-| img-11.jpg | gallery | 1200 x 1500 | Fry baskets lifting out of the oil |
-| img-12.jpg | gallery | 1200 x 1500 | Soda fountain taps, close, one running |
-| img-13.jpg | gallery | 1200 x 1500 | Soft serve curling into a cone |
-| img-23.jpg | story | 1600 x 1000 | The first honk hut in 1974, faded print look |
-| img-25.jpg | story | 1200 x 900 | Old menu board with hand-set letters |
-| img-28.jpg | the big honk | 1600 x 1000 | Burger in hand, cropped at the wrist, city street |
-| img-31.jpg | kitchen | 1000 x 1250 | Buns coming out of the oven on a rack |
-| img-32.jpg | kitchen | 1200 x 900 | Potatoes in crates at the back door |
-| img-34.jpg | flock | 1000 x 1250 | Uniform caps on a row of hooks |
-| img-36.jpg | drive-thru | 1000 x 1250 | A paper bag handed through a window |
-| img-38.jpg | parties | 1000 x 1250 | Long party table, burgers, paper crowns |
-| img-42.jpg | gallery | 1200 x 1500 | Neon menu reflected in a puddle |
-| img-44.jpg | gallery | 1000 x 1000 | Sesame seeds, macro |
-| img-45.jpg | gallery | 1200 x 1500 | Cap, apron and tray on a wall |
-| img-46.jpg | gallery | 1500 x 1000 | Sauce swipes on blue paper |
-| img-48.jpg | journal | 1600 x 1000 | Potato field at harvest |

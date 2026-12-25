@@ -3,6 +3,7 @@ import { inner } from './inner.js';
 import { used, goose, icon, btn, food } from './helpers.js';
 import { foot } from './foot.js';
 import { PAGES } from '../data/menu.js';
+import { IMAGES } from '../data/images.js';
 import { BACKDROPS } from '../data/backdrops.js';
 import { existsSync, readdirSync } from 'node:fs';
 const all = { index: home, ...inner }, HERO3D = ['index', 'big-honk']; // pages that open on the live burger: its model is fetched before anything else
@@ -11,8 +12,8 @@ const out = {};
 for (const k of PAGE_FILES) out[k] = all[k].html();
 // on those pages every picture waits for the burger: src/js/core.js hands the addresses back
 for (const k of HERO3D) out[k] = out[k].replace(/<img [^>]+>/g, t => t.replace(/ (src|srcset)=/g, ' data-$1=').replaceAll('/images/', './images/').replaceAll('/food/', './food/'));
-const dupes = used.filter((n, i) => used.indexOf(n) !== i), missing = Array.from({ length: 50 }, (_, i) => i + 1).filter(n => !used.includes(n));
-if (used.length !== 50 || dupes.length || missing.length) throw new Error(`Image slots: ${used.length} used, duplicates [${dupes}], missing [${missing}]`);
+const dupes = used.filter((n, i) => used.indexOf(n) !== i), missing = Object.keys(IMAGES).filter(n => !used.includes(+n));
+if (dupes.length || missing.length) throw new Error(`Image slots: ${used.length} used, duplicates [${dupes}], missing [${missing}]`);
 
 const shots = existsSync('public/backdrops') ? readdirSync('public/backdrops').filter(f => /^\d+[-.].*(jpe?g|png|webp|avif)$/i.test(f) && BACKDROPS[parseInt(f)]) : [];
 const backdrops = shots.map(f => { const [s, veil] = BACKDROPS[parseInt(f)]; return `body ${s}{background-image:linear-gradient(${veil} 0 0),url("./backdrops/${encodeURI(f)}");background-size:cover;background-position:center;background-blend-mode:normal}`; }).join('');
@@ -33,7 +34,7 @@ export function renderPage(k) {
 <link rel="preload" href="/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
 <style>html{background:#0C0807}.js .cover{position:fixed;inset:0;z-index:90;background:#0C0807}</style>
-<script>document.documentElement.classList.add('js');(function(){var m=function(q){return matchMedia(q).matches},n=navigator,slow=!!n.connection&&(n.connection.saveData||/2g|3g/.test(n.connection.effectiveType||'')||n.connection.downlink>0&&n.connection.downlink<3),low=window.__low=m('(hover:none),(pointer:coarse)')||m('(max-width:600px)')||(n.hardwareConcurrency||8)<=4||(n.deviceMemory||8)<=4,lite=window.__lite=low||slow;${HERO3D.includes(k) ? `var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href='./models/burger'+(lite?'-lite':'')+'.glb';document.head.appendChild(l);document.documentElement.classList.add('hold')` : ''}})()</script>
+<script>document.documentElement.classList.add('js');(function(){var m=function(q){return matchMedia(q).matches},n=navigator,slow=!!n.connection&&(n.connection.saveData||/2g|3g/.test(n.connection.effectiveType||'')||n.connection.downlink>0&&n.connection.downlink<3),low=window.__low=m('(hover:none),(pointer:coarse)')||m('(max-width:600px)')||(n.hardwareConcurrency||8)<=4||(n.deviceMemory||8)<=4,lite=window.__lite=low||slow;${HERO3D.includes(k) ? `var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href='./models/burger'+(lite?'-lite':'')+'.glb';document.head.appendChild(l);document.documentElement.classList.add('wait3d')` : ''}})()</script>
 <link rel="stylesheet" href="/src/css/base.css">
 <link rel="stylesheet" href="/src/css/home.css">
 <link rel="stylesheet" href="/src/css/pages.css">
