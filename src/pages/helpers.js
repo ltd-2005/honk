@@ -1,11 +1,12 @@
-import { IMAGES } from '../data/images.js';
+import { PHOTOS } from '../data/images.js';
+import { photoFile } from './photo-files.js';
 import { goose, food, icon } from '../js/art.js';
 export { goose, food, icon };
 export const used = [];
-export const img = (n, cls = '', extra = '') => {
-  const [w, h, , alt] = IMAGES[n], id = String(n).padStart(2, '0');
-  used.push(n);
-  return `<figure class="ph ${cls}" style="--r:${w}/${h}" data-ph ${extra}><img src="/images/img-${id}.jpg" width="${w}" height="${h}" alt="${alt}" loading="lazy" fetchpriority="low" decoding="async"></figure>`;
+export const img = (slug, cls = '', extra = '') => {
+  const { w, h, alt, grey } = PHOTOS[slug];
+  used.push(slug);
+  return `<figure class="ph ${cls}${grey ? ' duo' : ''}" style="--r:${w}/${h}" data-ph ${extra}><img src="/images/${photoFile(slug)}" width="${w}" height="${h}" alt="${alt}" loading="lazy" fetchpriority="low" decoding="async"></figure>`;
 };
 export const btn = (label, href, cls = '') => `<a class="btn ${cls}" href="${href}"><span class="roll" data-t="${label}"><span>${label}</span></span></a>`;
 export const bbtn = (label, attrs = '', cls = '') => `<button type="button" class="btn ${cls}" ${attrs}><span class="roll" data-t="${label}"><span>${label}</span></span></button>`;

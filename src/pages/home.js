@@ -64,7 +64,7 @@ export const home = {
 
 <section class="tun" id="night"><div class="tun-st"><div class="tun-w">
   ${Array.from({ length: 12 }, (_, i) => `<i class="fr" data-z="${i}"></i>`).join('')}
-  ${[14, 15, 16, 17, 18, 19].map((n, i) => `<div class="tp" data-i="${i}">${img(n, 'duo')}</div>`).join('')}
+  ${['drive-thru-lane-at-2-am', 'cook-passing-a-bag-out-of-the-window', 'neon-goose-sign-half-lit', 'taxi-light-by-the-order-speaker', 'steam-rolling-off-the-grill-hood', 'two-friends-eating-on-a-car-bonnet'].map((n, i) => `<div class="tp" data-i="${i}">${img(n)}</div>`).join('')}
   ${['after', 'midnight', 'we glow'].map((w, i) => `<div class="tw" data-i="${i}">${w}</div>`).join('')}
   <div class="tun-end"></div></div>
   <div class="tun-c"><h2>after midnight, we glow</h2><p>The Pondbury window has not closed since 1974. Bring the light with you.</p>${btn('stay up with us', 'night-shift.html')}</div>

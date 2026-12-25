@@ -22,9 +22,9 @@ export const byId = Object.fromEntries(MENU.map(m => [m.id, m]));
 export const money = n => '$' + n.toFixed(2);
 
 export const PLACES = [
-  { id: 'pondbury', name: 'Pondbury', addr: '1 Reedmace Road', note: 'The original. The goose still visits.', hours: [0, 24], lanes: 2, x: 24, y: 70, img: 20 },
-  { id: 'saltmarsh', name: 'Saltmarsh Pier', addr: 'Kiosk 9, North Boards', note: 'Walk-up window. Hold on to your fries.', hours: [10, 23], lanes: 0, x: 79, y: 30, img: 21 },
-  { id: 'tallow', name: 'Tallow Hill', addr: 'Level 5, Ember Street', note: 'A drive-thru on a car park roof.', hours: [11, 2], lanes: 1, x: 47, y: 45, img: 22 },
+  { id: 'pondbury', name: 'Pondbury', addr: '1 Reedmace Road', note: 'The original. The goose still visits.', hours: [0, 24], lanes: 2, x: 24, y: 70, img: 'pondbury-drive-thru-from-across-the-road' },
+  { id: 'saltmarsh', name: 'Saltmarsh Pier', addr: 'Kiosk 9, North Boards', note: 'Walk-up window. Hold on to your fries.', hours: [10, 23], lanes: 0, x: 79, y: 30, img: 'saltmarsh-pier-kiosk-with-gulls' },
+  { id: 'tallow', name: 'Tallow Hill', addr: 'Level 5, Ember Street', note: 'A drive-thru on a car park roof.', hours: [11, 2], lanes: 1, x: 47, y: 45, img: 'tallow-hill-rooftop-lane-at-dusk' },
   { id: 'quillgate', name: 'Quillgate', addr: '88 Feather Lane', note: 'Our quietest speaker, by order of the council.', hours: [8, 22], lanes: 1, x: 14, y: 33 },
   { id: 'drizzle', name: 'Lower Drizzle', addr: 'Junction 14 Services', note: 'Four lanes. Six on Fridays.', hours: [0, 24], lanes: 4, x: 60, y: 76 },
   { id: 'marrow', name: 'Marrowfield', addr: '3 Allotment Row', note: 'Opposite the farm that grows the potatoes.', hours: [9, 22], lanes: 1, x: 37, y: 17 },

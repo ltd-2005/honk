@@ -3,20 +3,19 @@ import { inner } from './inner.js';
 import { used, goose, icon, btn, food } from './helpers.js';
 import { foot } from './foot.js';
 import { PAGES } from '../data/menu.js';
-import { IMAGES } from '../data/images.js';
-import { BACKDROPS } from '../data/backdrops.js';
-import { existsSync, readdirSync } from 'node:fs';
+import { PHOTOS } from '../data/images.js';
+import { findPhoto } from './photo-files.js';
 const all = { index: home, ...inner }, HERO3D = ['index', 'big-honk']; // pages that open on the live burger: its model is fetched before anything else
 export const PAGE_FILES = Object.keys(all);
 const out = {};
 for (const k of PAGE_FILES) out[k] = all[k].html();
 // on those pages every picture waits for the burger: src/js/core.js hands the addresses back
 for (const k of HERO3D) out[k] = out[k].replace(/<img [^>]+>/g, t => t.replace(/ (src|srcset)=/g, ' data-$1=').replaceAll('/images/', './images/').replaceAll('/food/', './food/'));
-const dupes = used.filter((n, i) => used.indexOf(n) !== i), missing = Object.keys(IMAGES).filter(n => !used.includes(+n));
+const dupes = used.filter((n, i) => used.indexOf(n) !== i), missing = Object.keys(PHOTOS).filter(n => !PHOTOS[n].kind && !used.includes(n));
 if (dupes.length || missing.length) throw new Error(`Image slots: ${used.length} used, duplicates [${dupes}], missing [${missing}]`);
 
-const shots = existsSync('public/backdrops') ? readdirSync('public/backdrops').filter(f => /^\d+[-.].*(jpe?g|png|webp|avif)$/i.test(f) && BACKDROPS[parseInt(f)]) : [];
-const backdrops = shots.map(f => { const [s, veil] = BACKDROPS[parseInt(f)]; return `body ${s}{background-image:linear-gradient(${veil} 0 0),url("./backdrops/${encodeURI(f)}");background-size:cover;background-position:center;background-blend-mode:normal}`; }).join('');
+// real photos of a surface take over from its baked texture as soon as the file is there
+const backdrops = Object.entries(PHOTOS).filter(([s, p]) => p.kind === 'surface' && findPhoto(s)).map(([s, p]) => `body ${p.css}{background-image:linear-gradient(${p.veil} 0 0),url("./images/${findPhoto(s)}");background-size:cover;background-position:center;background-blend-mode:normal}`).join('');
 
 const links = PAGES.map(([h, n, d, c]) => `<li><a href="${h}.html" data-c="${c}"><span class="mn">${n}</span><span class="md">${d}</span></a></li>`).join('');
 export function renderPage(k) {
