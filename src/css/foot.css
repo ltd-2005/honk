@@ -1,0 +1,24 @@
+/* footer: the bun is bitten away and the pond behind it stays */
+.foot{position:relative;z-index:2;height:300vh;margin-top:-11vh;color:var(--cream);pointer-events:none}
+.foot-st{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.pond{position:absolute;inset:0;background:var(--night);visibility:hidden}.pond.on{visibility:visible;pointer-events:auto}
+.pond-gl,.bun{position:absolute;left:0;top:0;width:100%;height:100%}.bun{z-index:3}
+.pond-ph{position:absolute;left:0;top:0;width:100%;height:45%;opacity:0;pointer-events:none}
+.pond-sky,.pond-t{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+.pond-sky text,.pond-t text{font-family:var(--disp);font-weight:900;font-stretch:62%;fill:var(--cream)}
+.pond-sky text{font-weight:700}
+.pond svg text,.pond svg textPath{transition-property:none}
+.pond-t .ring{transform-box:view-box;opacity:0}.pond-t .ring>path{fill:none;stroke-width:2}
+.pond-t a{pointer-events:auto;outline:0;text-decoration:none}.pond .pond-t a text{stroke:transparent;stroke-width:16px;pointer-events:all;transition:fill .16s}
+.pond-t a:focus-visible text{fill:var(--mustard);text-decoration:underline;text-decoration-thickness:4px}
+@media(hover:hover){.pond-t a:hover text{fill:var(--mustard)}}
+.pond-g{position:absolute;left:0;top:0;aspect-ratio:250/365;pointer-events:none;will-change:transform}
+.pond-u,.pond-r{position:absolute;inset:0}.pond-u{clip-path:inset(-30% -30% 17.3% -30%)}
+.pond-r{transform:translateY(65.4%) scaleY(-1);clip-path:inset(-30% -30% 17.3% -30%);opacity:.26}
+.pond-g .jaw{transition:transform .25s var(--back)}.pond-g.hk .jaw{transform:rotate(16deg)}
+.pond-say{position:absolute;left:0;top:0;width:max-content;opacity:0;pointer-events:none}
+.pond-say p{position:relative;background:var(--cream);color:var(--ink);border-radius:12px;padding:11px 15px;font-weight:600;font-size:18px;line-height:1.25;transform-origin:0 30%;text-wrap:balance}.pond-say span{display:block}
+.pond-say p::before{content:"";position:absolute;left:-11px;top:16px;border:solid transparent;border-width:7px 13px 7px 0;border-right-color:var(--cream)}
+@media(max-width:900px){.pond-say p{font-size:15px;padding:9px 12px}}
+@media(prefers-reduced-motion:reduce){.foot{height:100vh;height:100svh;margin-top:0}.bun{display:none}}
+html:not(.js) .foot{height:auto;margin:0}html:not(.js) .bun{display:none}

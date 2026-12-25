@@ -52,3 +52,7 @@ export const IMAGES = [
   [1000, 1250, 'journal', 'Hand painting the goose sign'],
   [1800, 1000, 'the night shift', 'The Pondbury window at 3 am, light on the road'],
 ];
+
+// The footer picture, on every page. It is an extra on top of the 50: [file, width, height, what it shows].
+// Only the far bank is needed. The water below it is made by the site, by reflecting this picture.
+export const FOOTER_IMAGE = ['footer-pond.jpg', 2400, 1000, 'The Pondbury drive-thru lit up at dusk on the far bank of a pond'];

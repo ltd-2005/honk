@@ -1,6 +1,7 @@
 import { home } from './home.js';
 import { inner } from './inner.js';
 import { used, goose, icon, btn, food } from './helpers.js';
+import { foot } from './foot.js';
 import { PAGES } from '../data/menu.js';
 const all = { index: home, ...inner };
 export const PAGE_FILES = Object.keys(all);
@@ -29,6 +30,7 @@ export function renderPage(k) {
 <link rel="stylesheet" href="/src/css/base.css">
 <link rel="stylesheet" href="/src/css/home.css">
 <link rel="stylesheet" href="/src/css/pages.css">
+<link rel="stylesheet" href="/src/css/foot.css">
 </head>
 <body data-page="${k}">
 <a class="skip" href="#main">Skip to the food</a>
@@ -40,11 +42,7 @@ export function renderPage(k) {
 </div></header>
 <nav class="menu-ov" id="menu" aria-label="All pages" inert><div class="menu-sw"></div><ul>${links}</ul><div class="menu-g">${goose({ hat: 'headset', c: '#2367E8' })}</div></nav>
 <main id="main" tabindex="-1" data-title="${p.title}" data-theme="${p.theme || ''}">${out[k]}</main>
-<footer class="foot">
-  <div class="foot-grid">${PAGES.map(([h, n, d, c]) => `<a class="key k-${c}" href="${h}.html"><i></i><span class="key-f"><b>${n}</b><small>${d}</small><em>${icon.arrow}</em></span></a>`).join('')}</div>
-  <div class="foot-end"><div class="foot-row"><p data-exit="l">honk is a made-up restaurant from a made-up town. The hunger is real.</p><p data-exit="r">1 Reedmace Road, Pondbury<br>hello@honk.example</p></div>
-  <div class="foot-word" aria-hidden="true"><span>h</span><span>o</span><span>n</span><span>k</span></div></div>
-</footer>
+${foot()}
 <div class="wipe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b></b></div>
 <div class="sb" aria-hidden="true"><i></i></div>
 <div class="cur" aria-hidden="true"><b></b></div>

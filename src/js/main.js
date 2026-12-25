@@ -1,5 +1,6 @@
-import { $, $$, S, lenis, reset, reveals, tilts, photos, eyes, tapes, track, loop, measure, gsap, span, ease, clamp, onClean } from './core.js';
-import { mountHome, stretchWord } from './home.js';
+import { $, $$, S, lenis, reset, reveals, tilts, photos, eyes, tapes, measure, gsap, clamp } from './core.js';
+import { mountHome } from './home.js';
+import { footer } from './foot.js';
 import { PAGE_MOUNT, common } from './pages.js';
 import { clicks, mountOrder } from './tray.js';
 import { PAGES } from '../data/menu.js';
@@ -14,14 +15,8 @@ function mount(page) {
     if (page === 'index') { intro = mountHome(main, res); mountOrder(main); }
     else { common(main); const f = PAGE_MOUNT[page]; f?.(main, res); if (page !== 'big-honk') res(); }
   });
-  eyes(document.body); tapes(main); foot(); measure();
+  eyes(document.body); tapes(main); footer(); measure();
   return Promise.race([wait, new Promise(r => setTimeout(r, 3200))]).then(() => intro);
-}
-function foot() {
-  const end = $('.foot-end'), w = $('.foot-word'), ex = $$('[data-exit]'); w.querySelectorAll('span').forEach(s => { s.style.fontStretch = '100%'; });
-  const f = stretchWord(w, () => S.W < 700 ? 84 : 92, 60); loop(end, dt => { f(dt); });
-  // at the very end everything leaves except the wordmark
-  loop(end, () => { const left = doc.scrollHeight - S.H - S.y, p = ease(clamp(1 - left / (S.H * .3))); if (end._p === p) return; end._p = p; ex.forEach(e => { e.style.transform = `translateX(${(e.dataset.exit === 'l' ? -1 : 1) * p * 130}%)`; e.style.opacity = 1 - p; }); });
 }
 
 // ---- moving between pages: fetch, wipe, swap
