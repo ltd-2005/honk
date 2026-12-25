@@ -62,7 +62,10 @@ export async function createBurger(canvas, { low = false, lite = low, weak = fal
   }
   // drawing too slowly for two seconds: one tier down, remembered for the visit, never up again
   let beat = 0, last = 0, sum = 0, n = 0, rest = 0;
-  const judge = now => { const d = now - last; last = now; if (d > 200 || forced !== null) return; if ((rest -= d) > 0) return; sum += d; n++; if (sum < 2000) return; const avg = sum / n; sum = n = 0; if (avg < 40 || !tier) return; kept.set(--tier); rest = 3000; if (key.shadow.mapSize.x !== TIER[tier][0]) { key.shadow.mapSize.setScalar(TIER[tier][0]); key.shadow.map?.dispose(); key.shadow.map = null; } api.onTier?.(); };
+  const judge = now => { const d = now - last; last = now; if (d > 200 || forced !== null) return; if ((rest -= d) > 0) return; sum += d; n++; if (sum < 2000) return; const avg = sum / n; sum = n = 0; if (avg < 24 || !tier) return; kept.set(--tier); rest = 3000; if (key.shadow.mapSize.x !== TIER[tier][0]) { key.shadow.mapSize.setScalar(TIER[tier][0]); key.shadow.map?.dispose(); key.shadow.map = null; } api.onTier?.(); };
+  // nearest layer first, so whatever it hides is never lit: the closed burger is mostly hidden layers. Same picture, less than half the work.
+  const meshes = L.map(([o]) => { const a = []; o.traverse(m => { if (m.isMesh) a.push(m); }); return a; }), eye = new T.Vector3(), rank = L.map((_, i) => i);
+  const order = () => { g.updateMatrixWorld(); eye.copy(cam.position); g.worldToLocal(eye); const far = i => Math.abs(L[i][0].position.y - eye.y); rank.sort((a, b) => far(a) - far(b)).forEach((i, k) => { for (const m of meshes[i]) m.renderOrder = k; }); };
   R.shadowMap.autoUpdate = false;
   const api = { get tier() { return tier; }, group: g, cam, R, scene, key, rim, w: 0, h: 0,
     resize(w, h) { if (w === api.w && h === api.h) return; api.w = w; api.h = h; R.setPixelRatio(Math.min(devicePixelRatio || 1, weak ? 1.5 : 2)); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
@@ -70,7 +73,7 @@ export async function createBurger(canvas, { low = false, lite = low, weak = fal
     pose({ e = 0, x = 0, y = 0, z = 0, s = 1, rx = 0, ry = 0, rz = 0, sq = 0 }) { L.forEach(([o, a, b]) => { o.position.y = a + (b - a) * e; }); pack.value = 1 - Math.min(1, e * 2.2); g.position.set(x, y, z); g.scale.set(s * (1 + sq * .5), s * (1 - sq), s * (1 + sq * .5)); g.rotation.set(rx, ry, rz);
       // the light travels with the burger so the shadow map stays tight
       key.target.position.copy(g.position); key.position.set(x - 5, y + 8, z + 4.2); key.target.updateMatrixWorld(); },
-    render() { R.shadowMap.needsUpdate = !(beat++ % TIER[tier][1]) || !key.shadow.map; R.render(scene, cam); judge(performance.now()); },
+    render() { R.shadowMap.needsUpdate = !(beat++ % TIER[tier][1]) || !key.shadow.map; order(); R.render(scene, cam); judge(performance.now()); },
     // half height of the view at z=0, to convert screen fractions into world units
     view() { const h = Math.tan(cam.fov * Math.PI / 360) * cam.position.length(); return [h * cam.aspect, h]; },
     dispose() { Object.values(mats).forEach(m => m.dispose()); env.dispose(); R.dispose(); R.forceContextLoss(); } };
