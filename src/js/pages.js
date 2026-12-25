@@ -29,7 +29,7 @@ const bigHonk = (root, ready) => {
     if (B) { const m = S.W < 900, ys = [2.4, 1.42, .86, .3, -.3, -1.1, -2.7], f = clamp((p - .16) / .77 * 7 - .5, 0, 6), a = Math.floor(f), t = lerp(ys[a], ys[Math.min(6, a + 1)], ease(f - a)); y0 = -t * e; const s = (m ? .62 : 1.02) * lerp(1, m ? .92 : 1.12, e); B.pose({ e, y: y0 * s * .85 + (m ? .8 * e : 0), s, rx: .2 + S.py * .22, ry: spin + S.px * .5 + p * 5, rz: -.05 }); B.render(); }
   });
   onClean(() => { dead = true; B?.dispose(); });
-  import('./burger.js').then(m => { if (dead) return; B = m.createBurger(cv, { low: S.low }); B.resize(S.W, S.H); dirty = true; ready(); }).catch(() => { document.documentElement.classList.add('nogl'); ready(); });
+  import('./burger.js').then(m => dead ? null : m.createBurger(cv, { low: S.low, lite: S.lite, weak: S.weak, w: S.W, h: S.H })).then(b => { if (dead) return b?.dispose(); B = b; B.onTier = () => { dirty = true; }; B.resize(S.W, S.H); dirty = true; ready(); }).catch(() => { document.documentElement.classList.add('nogl'); ready(); });
 };
 const fizz = root => {
   const sec = $('[data-fizz]', root), L = liquid($('canvas', sec)), nm = $('[data-fname]', sec), ds = $('[data-fdesc]', sec); let mix = [], shown = [], q = 0, busy = null; L.st.level = 0;

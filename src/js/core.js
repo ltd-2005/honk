@@ -4,7 +4,7 @@ import Lenis from 'lenis';
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 export const span = (p, a, b) => clamp((p - a) / (b - a)), ease = t => t * t * (3 - 2 * t);
-export const S = { W: innerWidth, H: innerHeight, y: 0, vy: 0, mx: innerWidth / 2, my: innerHeight / 2, px: 0, py: 0, reduced: matchMedia('(prefers-reduced-motion:reduce)').matches, fine: matchMedia('(hover:hover) and (pointer:fine)').matches, low: (navigator.hardwareConcurrency || 8) <= 4 };
+export const S = { W: innerWidth, H: innerHeight, y: 0, vy: 0, mx: innerWidth / 2, my: innerHeight / 2, px: 0, py: 0, reduced: matchMedia('(prefers-reduced-motion:reduce)').matches, fine: matchMedia('(hover:hover) and (pointer:fine)').matches, low: window.__low ?? false, lite: window.__lite ?? false, hero: Promise.resolve(), weak: (navigator.hardwareConcurrency || 8) <= 4, saver: !!navigator.connection?.saveData };
 export const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } } };
 
 export const lenis = new Lenis({ lerp: S.reduced ? 1 : .085, wheelMultiplier: .95, smoothWheel: !S.reduced, autoRaf: false });
@@ -60,6 +60,20 @@ export function reveals(root) {
       cs.forEach((c, i) => { const [x, y, h] = pos[i], d = Math.hypot(S.mx - x, S.my - y) / (h * .9), t = 900 - 640 * Math.max(0, 1 - d); const v = c._w + (t - c._w) * .16; if (Math.abs(v - c._w) > .6) { c._w = v; el._mv = true; c.style.fontWeight = Math.round(v); } }); });
   });
 }
+// Photos arrive before the scroll does. Nothing here starts until the page's main object is in, so they never slow it down:
+// first whatever is within two screens, then the rest of the page, nearest first, a few at a time, decoded before they count as done.
+const settle = im => new Promise(res => { const done = () => (im.naturalWidth && im.decode ? im.decode().then(res, res) : res()); if (im.complete && im.currentSrc) done(); else { im.addEventListener('load', done, { once: true }); im.addEventListener('error', res, { once: true }); } });
+const bring = im => im._in ||= (() => { im.loading = 'eager'; for (const k of ['srcset', 'src']) if (im.dataset[k]) im[k] = im.dataset[k]; return settle(im).then(() => { im.removeAttribute('data-srcset'); im.removeAttribute('data-src'); }); })();
+export function ahead(root) {
+  const flat = document.documentElement.classList.contains('nogl'), ims = $$('img[loading=lazy]', root).filter(i => flat || !i.closest('.hfall,.bh-art')); // the still burger is only fetched when 3D is missing
+  let live = true; cleans.push(() => { live = false; near.disconnect(); });
+  const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.unobserve(e.target); bring(e.target); } }), { rootMargin: '200% 200%' });
+  ims.forEach(i => near.observe(i)); if (S.saver) return;
+  const far = i => { const r = i.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - S.H / 2); }, slow = /2g|3g/.test(navigator.connection?.effectiveType || '') ? 1 : 4;
+  const q = ims.map(i => [far(i), i]).sort((a, b) => a[0] - b[0]), next = () => { const j = live && q.shift(); if (j) bring(j[1]).then(next); }; for (let n = 0; n < slow; n++) next();
+}
+// runs f once the visitor has let go for a moment, so heavy building never lands in the middle of a scroll
+export function quiet(f, ms = 700) { let t, end = false; const evs = ['wheel', 'touchstart', 'touchmove', 'keydown', 'pointerdown', 'pointermove'], run = () => { if (end) return; end = true; evs.forEach(e => removeEventListener(e, arm)); f(); }, arm = () => { clearTimeout(t); t = setTimeout(() => 'requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 1500 }) : run(), ms); }; evs.forEach(e => addEventListener(e, arm, { passive: true })); arm(); return run; }
 // pointer tilt on cards
 export function tilts(root) { if (!S.fine || S.reduced) return; $$('[data-tilt]', root).forEach(el => { const a = +el.dataset.tilt, host = el.parentElement.classList.contains('stop') ? el.parentElement : el; let r; on(host, 'pointerenter', () => { r = host.getBoundingClientRect(); }); on(host, 'pointermove', e => { r = host.getBoundingClientRect(); el.style.setProperty('--rx', (-((e.clientY - r.top) / r.height - .5) * a).toFixed(2) + 'deg'); el.style.setProperty('--ry', (((e.clientX - r.left) / r.width - .5) * a * 1.4).toFixed(2) + 'deg'); }); on(host, 'pointerleave', () => { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); }); }); }
 export function photos(root) { if (S.fine) on(root, 'pointermove', e => { const p = e.target.closest?.('.ph,a,button')?.closest('.ph') || e.target.closest?.('a,button')?.querySelector?.('.ph'); if (!p) return; const r = p.getBoundingClientRect(); p.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%'); p.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%'); }); }

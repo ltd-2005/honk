@@ -8,7 +8,7 @@ body{font:500 18px/1.5 var(--body);color:var(--ink);overflow-x:clip;-webkit-font
 html.lenis,html.lenis body{height:auto}.lenis-stopped{overflow:hidden}
 h1,h2,h3,.big{font-family:var(--disp);font-weight:900;font-stretch:58%;line-height:.92;letter-spacing:-.005em;text-wrap:balance}
 em{font-style:normal}a{color:inherit}ul,ol{list-style:none;padding:0}button,select,input{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
-svg,img,canvas{display:block}svg.goose{width:100%;height:100%;overflow:visible}
+svg,img,canvas{display:block}.food{width:100%;height:auto;aspect-ratio:1;object-fit:contain;user-select:none;-webkit-user-drag:none}svg.goose{width:100%;height:100%;overflow:visible}
 [hidden]{display:none!important}
 :focus-visible{outline:4px solid var(--sky);outline-offset:4px;border-radius:4px}main:focus{outline:0}
 .skip{position:fixed;left:12px;top:-60px;z-index:99;background:var(--cream);padding:10px 14px;border-radius:var(--r8)}.skip:focus{top:12px}
@@ -79,7 +79,7 @@ main{display:block;position:relative;overflow-x:clip;background:var(--cream)}
 /* tapes */
 .tapes{position:relative;z-index:5;height:0}.tape{overflow:hidden;background:var(--mustard);color:var(--ink);padding:14px 0;border-block:5px solid var(--ink)}
 .tapes .tape{position:absolute;left:-3vw;right:-3vw;top:-46px}.tapes .t1{transform:rotate(-2.4deg)}.tapes .t2{transform:rotate(1.8deg);background:var(--pink)}
-.tape-in{display:flex;width:max-content;align-items:center;will-change:transform}.tape span{font:900 52px/1.1 var(--disp);font-stretch:62%;margin:0 22px;transition:color .16s}.tape i{width:58px;height:58px;flex:none;margin:0 10px}.tape i svg{width:100%;height:100%}
+.tape-in{display:flex;width:max-content;align-items:center;will-change:transform}.tape span{font:900 52px/1.1 var(--disp);font-stretch:62%;margin:0 22px;transition:color .16s}.tape i{width:58px;height:58px;flex:none;margin:0 10px}
 @media(hover:hover){.tape span:hover{color:var(--tomato)}}
 .wave{position:absolute;left:0;bottom:calc(100% - 1px);width:100%;height:7vw}
 .more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .65s var(--out)}.more>div{overflow:hidden;min-height:0;visibility:hidden;transition:visibility .65s}.on>.more,.on .more{grid-template-rows:1fr}.on>.more>div,.on .more>div{visibility:visible}
@@ -88,3 +88,6 @@ main{display:block;position:relative;overflow-x:clip;background:var(--cream)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}}
 
 .offs .btn.big{font-size:22px}
+/* until the live burger is in, pictures and textures further down the page stay out of its way */
+.hold main>section:not(:first-child),.hold main>section:not(:first-child) *,.hold main>section:not(:first-child) ::before{background-image:none!important}
+.ph img{transition:opacity .4s}img[data-src]{opacity:0}

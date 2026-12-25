@@ -58,11 +58,13 @@ function lane(root, ready) {
   };
   track(run, (p, y) => { cur.q = clamp(y / (S.H * 1.1)); cur.s = at(clamp(y, 0, total)); cur.out = span(y, total - S.H * .95, total - S.H * .1); cur.tilt = TILT * ease(span(cur.q, .06, .95)) * (1 - ease(cur.out)); dirty = true; }, layout);
   const word = stretchWord(hword, () => S.W < S.H ? 56 : 100, S.W < S.H ? 20 : 62, () => cur.q < .4);
-  loop(st, dt => { word(dt); if (cur.q < .98 && burger && !S.reduced && !S.low) { spin += dt * .16; dirty = true; } if (dirty || S.moving) { dirty = false; paint(); } });
+  loop(st, dt => { word(dt); if (cur.q < .98 && burger && !S.reduced && !S.weak && burger.tier) { spin += dt * .16; dirty = true; } if (dirty || S.moving) { dirty = false; paint(); } });
   document.fonts.ready.then(() => { layout(); paint(); });
-  const intro = () => { if (S.reduced) { drop.y = 0; dirty = true; return; } const u = () => { dirty = true; }; gsap.timeline({ onUpdate: u }).to(drop, { y: 0, duration: .55, ease: 'power2.in' }, .1).to(drop, { sq: .3, duration: .09, ease: 'power2.out' }).to(drop, { sq: 0, duration: 1.1, ease: 'elastic.out(1,.32)' }).add(() => honk(), 1.3); gsap.from(hword.children, { yPercent: 130, scaleY: 1.6, transformOrigin: '50% 100%', duration: 1.1, stagger: .07, ease: 'expo.out', clearProps: 'transform' }); gsap.from('.hcopy h1', { opacity: 0, duration: .8, delay: .5 }); };
-  let dead = false; onClean(() => { dead = true; burger?.dispose(); });
-  import('./burger.js').then(m => { if (dead) return; burger = m.createBurger(cv, { low: S.low }); burger.resize(S.W, S.H); dirty = true; ready(); }).catch(() => { document.documentElement.classList.add('nogl'); ready(); });
+  // the drop waits for the burger, however long a slow connection takes
+  let dead = false, land; const landed = new Promise(r => { land = r; });
+  const intro = () => { if (S.reduced) { drop.y = 0; dirty = true; return; } const u = () => { dirty = true; }; landed.then(() => dead || gsap.timeline({ onUpdate: u }).to(drop, { y: 0, duration: .55, ease: 'power2.in' }, .1).to(drop, { sq: .3, duration: .09, ease: 'power2.out' }).to(drop, { sq: 0, duration: 1.1, ease: 'elastic.out(1,.32)' }).add(() => honk(), 1.3)); gsap.from(hword.children, { yPercent: 130, scaleY: 1.6, transformOrigin: '50% 100%', duration: 1.1, stagger: .07, ease: 'expo.out', clearProps: 'transform' }); gsap.from('.hcopy h1', { opacity: 0, duration: .8, delay: .5 }); };
+  onClean(() => { dead = true; burger?.dispose(); });
+  import('./burger.js').then(m => dead ? null : m.createBurger(cv, { low: S.low, lite: S.lite, weak: S.weak, w: S.W, h: S.H })).then(b => { if (dead) return b?.dispose(); burger = b; burger.resize(S.W, S.H); dirty = true; land(); ready(); }).catch(() => { document.documentElement.classList.add('nogl'); ready(); });
   on($('[data-drive]', root), 'click', e => { e.preventDefault(); e.stopPropagation(); honk(); lenis.scrollTo(run.offsetTop + keys[2][0] + S.H * .2, { duration: 3.2, easing: t => 1 - Math.pow(1 - t, 3) }); });
   return intro;
 }
@@ -80,7 +82,7 @@ function pour(root) {
 }
 
 function belt(root) {
-  const sec = $('.belt', root), st = $('.belt-st', sec), w3 = $('.belt-3d', sec), ring = $('.belt-ring', sec), ls = $$('i', ring), ps = $$('.plate', sec), ds = $$('.belt-d>div', sec), n = ps.length; let R = 400, p = 0, drag = 0, vel = 0, cur = 0, front = -1, hold = null;
+  const sec = $('.belt', root), st = $('.belt-st', sec), w3 = $('.belt-3d', sec), ring = $('.belt-ring', sec), ls = $$('i', ring), ps = $$('.plate', sec), ds = $$('.belt-d>div', sec), n = ps.length; let R = 400, p = 0, drag = 0, vel = 0, cur = 0, front = -1, hold = null, still = '';
   track(sec, q => { p = q; }, () => { const m = S.W < 900; R = m ? S.W * .5 : Math.min(S.W * .27, S.H * .56); const w = m ? Math.min(S.W * .42, S.H * .24) : Math.min(S.W * .19, S.H * .36), D = R * 2.42; sec.style.setProperty('--w', w + 'px'); ls.forEach((l, i) => { l.style.cssText = `width:${D}px;height:${D}px;left:${-D / 2}px;top:${-D / 2}px`; }); });
   on(st, 'pointerdown', e => { if (e.target.closest('a,button')) return; hold = e.clientX; });
   on(window, 'pointermove', e => { if (hold === null) return; const d = (e.clientX - hold) / S.W * 3.4; hold = e.clientX; drag -= d; vel = -d; }); on(window, 'pointerup', () => { hold = null; }); on(window, 'pointercancel', () => { hold = null; });
@@ -88,6 +90,7 @@ function belt(root) {
   loop(st, dt => {
     if (hold === null) { vel *= Math.exp(-4 * dt); drag += vel; if (Math.abs(vel) < .004) { const f = drag - Math.round(drag); drag -= f * (1 - Math.exp(-5 * dt)); } }
     const q = p * (n - .01), f = q % 1, step = Math.floor(q) + ease(span(f, .3, .9)), t = step + drag; cur += (t - cur) * (1 - Math.exp(-9 * dt));
+    const now = [cur.toFixed(4), S.px.toFixed(3), S.py.toFixed(3), R].join(); if (now === still) return; still = now;
     w3.style.transform = `translateZ(${px(-R * .9)}) rotateX(${deg(-13 - S.py * 5)}) rotateY(${deg(S.px * 7)})`;
     ls.forEach((l, i) => { l.style.transform = `rotateX(90deg) translateZ(${-(18 - i * 6)}px) rotateZ(${deg(cur * 360 / n)})`; });
     let best = 0, bc = -2; ps.forEach((pl, i) => { const a = (i - cur) / n * Math.PI * 2, c = Math.cos(a); if (c > bc) { bc = c; best = i; } pl.style.transform = `translate3d(${px(Math.sin(a) * R)},0,${px(c * R)}) rotateY(${deg(Math.sin(a) * 34)}) scale(${(1 + Math.max(0, c - .6) * .5).toFixed(3)})`; });

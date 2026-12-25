@@ -1,59 +1,81 @@
-// Procedural burger in three.js. Layers share one group so they can be pulled apart.
+// The big honk in three.js: baked layers from public/models, lit like a food photo.
+// Layers sit in one group so they can be pulled apart. Sources and bake scripts: scripts/3d.
 import * as T from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-const V = (x, y) => new T.Vector2(x, y);
-export function createBurger(canvas, { low = false } = {}) {
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const breathe = () => globalThis.scheduler?.yield ? scheduler.yield() : wait(0);
+const files = {}; // the parsed model is kept, so coming back to a page does not fetch it again
+export const loadBurger = lite => {
+  const url = `./models/burger${lite ? '-lite' : ''}.glb`, load = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+  return files[url] ||= load().catch(() => wait(1500).then(load)).catch(() => wait(4000).then(load)).catch(e => { delete files[url]; throw e; });
+};
+// Quality tiers cut the cost of the shadow, never the resolution: [shadow map, redrawn every n-th frame]
+const TIER = [[1024, 4], [1024, 2], [2048, 1]];
+const gpu = R => { try { const g = R.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)).toLowerCase(); if (/swiftshader|llvmpipe|softpipe|software|basic render/.test(n)) return 0; if (/intel.*\b(hd|uhd)\b|mali-(4|t|g[1-5]\d\b)|adreno\D*[2-5]\d\d\b|powervr|sgx|videocore/.test(n)) return 1; } catch { /* hidden by the browser */ } return 2; };
+const forced = new URLSearchParams(location.search).get('quality'), kept = { get() { try { return +(sessionStorage.getItem('honk-q') ?? 2); } catch { return 2; } }, set(v) { try { sessionStorage.setItem('honk-q', v); } catch { /* private mode */ } } };
+// softboxes in a dim warm room: this is what the glaze, the cheese and the fat reflect
+function studio(R) {
+  const s = new T.Scene(), box = (w, h, p, c, k) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: T.DoubleSide })); m.position.set(...p); m.lookAt(0, 0, 0); s.add(m); };
+  s.add(new T.Mesh(new T.SphereGeometry(20, 24, 16), new T.MeshBasicMaterial({ color: new T.Color('#fff0dc').multiplyScalar(.42), side: T.BackSide })));
+  box(6, 5, [-6, 8.5, 4], '#fff3e0', 9); box(3.4, 5, [7, 5, -5.5], '#ffdcae', 11); box(9, 2.4, [4, 1.5, 9], '#fff8ee', 1.6); box(2, 6, [-8.5, 3, -4], '#ffeeda', 5); box(16, 16, [0, -9, 0], '#7a3a20', .5);
+  const pm = new T.PMREMGenerator(R), t = pm.fromScene(s, .018); pm.dispose(); s.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); return t;
+}
+// name, resting height, height when pulled apart, turn, light that leaks through it
+const STACK = [['heel', -1.06, -2.75, 0], ['patty', -.66, -1.85, 0], ['cheese', -.66, -1.6, .5], ['patty', -.24, -.78, 1.7], ['cheese2', -.24, -.52, -.28], ['tomato', .1, .3], ['pickle', .24, .86], ['lettuce', .39, 1.42, 0], ['crown', .6, 2.35, 0]];
+const LEAK = { lettuce: .5, cheese: .3, cheese2: .3, tomato: .28, pickle: .3, crown: .05 };
+const SLICES = { tomato: [[-.8, .42], [.83, .3], [.02, -.86]].map(([x, z], i) => [x, i * .035, z, .05 * (i - 1), i, -.05]), pickle: [[-.95, .75], [.85, .9], [.15, 1.1], [-1.05, -.4], [1.15, -.2]].map(([x, z], i) => [x, i * .012, z, .12, i * 2, i % 2 ? -.1 : .1]) };
+export async function createBurger(canvas, { low = false, lite = low, weak = false, w = 0, h = 0 } = {}) {
+  const gltf = await loadBurger(lite);
   const R = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
-  R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
-  R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+  R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.NeutralToneMapping; R.toneMappingExposure = 1;
+  R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, .1, 60); cam.position.set(0, 1.5, 11); cam.lookAt(0, 0, 0);
-  const pm = new T.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .5; pm.dispose();
-  const key = new T.DirectionalLight('#fff1d6', 3.6); key.position.set(-4, 7, 5); key.castShadow = true; key.shadow.mapSize.set(low ? 512 : 1024, low ? 512 : 1024); Object.assign(key.shadow.camera, { left: -4, right: 4, top: 5, bottom: -5, near: 1, far: 18 }); key.shadow.bias = -.0006; key.shadow.normalBias = .03; key.shadow.radius = 5; scene.add(key);
-  const rim = new T.DirectionalLight('#ff8a4a', 1.8); rim.position.set(5, 2, -4); scene.add(rim);
-  const g = new T.Group(); scene.add(g);
-  const mat = (c, r = .6, o = {}) => new T.MeshPhysicalMaterial({ color: c, roughness: r, ...o });
-  const hash = (x, y, z) => { const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - Math.floor(s); };
-  const noise = (x, y, z) => Math.sin(x * 3.1 + y * 1.7) * .5 + Math.sin(y * 4.3 - z * 2.9 + 1) * .3 + Math.sin(z * 5.7 + x * 2.3) * .3;
-  const lathe = (pts, n = 72) => new T.LatheGeometry(new T.SplineCurve(pts).getPoints(36), n);
-  const shake = (geo, amt, f = 1) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = noise(x * f, y * f, z * f) * amt, l = Math.hypot(x, z) || 1; p.setXYZ(i, x + x / l * n, y + n * .5, z + z / l * n); } geo.computeVertexNormals(); return geo; };
-  const paint = (geo, fn) => { const p = geo.attributes.position, c = new Float32Array(p.count * 3), k = new T.Color(); for (let i = 0; i < p.count; i++) { fn(k, p.getX(i), p.getY(i), p.getZ(i)); k.toArray(c, i * 3); } geo.setAttribute('color', new T.BufferAttribute(c, 3)); return geo; };
-  const L = []; // [object, rest y, exploded y]
-  const layer = (o, y, ey) => { o.position.y = y; o.traverse(m => { if (m.isMesh) m.castShadow = m.receiveShadow = true; }); g.add(o); L.push([o, y, ey]); return o; };
-  const dark = new T.Color('#a9571a'), mid = new T.Color('#d98a3a'), pale = new T.Color('#f6d9a0');
-  // heel
-  layer(new T.Mesh(paint(lathe([V(0, -.27), V(1.2, -.27), V(1.56, -.2), V(1.66, 0), V(1.6, .2), V(1.5, .24), V(0, .24)]), (k, x, y) => k.copy(y > .17 ? pale : mid).lerp(dark, y < -.1 ? .35 : 0)), mat('#fff', .55, { vertexColors: true, clearcoat: .15 })), -1.06, -2.75);
-  // patties
-  const pg = shake(lathe([V(0, -.17), V(1.45, -.17), V(1.68, -.09), V(1.72, .03), V(1.62, .15), V(1.4, .18), V(0, .18)], 120), .045, 2.4);
-  paint(pg, (k, x, y, z) => k.set('#5b2b16').lerp(new T.Color('#2a120a'), clampN(noise(x * 4, y * 4, z * 4) * .7 + .35)));
-  const pm2 = mat('#fff', .5, { vertexColors: true, clearcoat: .35, clearcoatRoughness: .5 });
-  // cheese drapes over the round patty: corners fall
-  const cg = new T.BoxGeometry(2.86, .07, 2.86, 40, 1, 40); { const p = cg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x, z), o = Math.max(0, d - 1.5); p.setY(i, p.getY(i) - o * o * 1.5 - o * .36); if (o > 0) { const s = 1 - o * .16; p.setX(i, x * s); p.setZ(i, z * s); } } cg.computeVertexNormals(); }
-  const cm = mat('#ffa51a', .34, { clearcoat: .5, clearcoatRoughness: .3 });
-  layer(new T.Mesh(pg, pm2), -.66, -1.85); { const c = layer(new T.Mesh(cg, cm), -.44, -1.38); c.rotation.y = .5; }
-  { const p2 = layer(new T.Mesh(pg, pm2), -.24, -.78); p2.rotation.y = 1.7; const c2 = layer(new T.Mesh(cg, cm), -.02, -.3); c2.rotation.y = -.28; }
-  // tomato
-  const tom = new T.Group(); [[-.62, .3], [.66, .12], [.02, -.72]].forEach(([x, z], i) => { const m = new T.Mesh(new T.CylinderGeometry(.82, .84, .13, 48), [mat('#d3200f', .25, { clearcoat: .8 }), mat('#f0442c', .28, { clearcoat: .7 }), mat('#f0442c', .3)]); m.position.set(x, i * .035, z); m.rotation.set(.05 * (i - 1), i, .05); tom.add(m); for (let a = 0; a < 6; a++) { const s = new T.Mesh(new T.SphereGeometry(.14, 12, 8), mat('#ff8a5c', .2, { clearcoat: 1 })); s.scale.set(1.2, .16, .7); const q = a / 6 * 6.283; s.position.set(x + Math.cos(q) * .46, i * .035 + .066, z + Math.sin(q) * .46); s.rotation.y = -q; tom.add(s); } }); layer(tom, .1, .3);
-  // pickles
-  const pk = new T.Group(); [[-.95, .75], [.85, .9], [.15, 1.1], [-1.05, -.4], [1.15, -.2]].forEach(([x, z], i) => { const m = new T.Mesh(new T.CylinderGeometry(.42, .42, .08, 28), [mat('#2f6b22', .4, { clearcoat: .5 }), mat('#9ab83e', .35, { clearcoat: .6 }), mat('#9ab83e', .4)]); m.position.set(x, i * .012, z); m.rotation.set(.12, 0, .1 * (i % 2 ? 1 : -1)); pk.add(m); }); layer(pk, .24, .86);
-  // lettuce
-  const lg = new T.RingGeometry(.1, 1.95, 160, 18); { const p = lg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y), a = Math.atan2(y, x), e = Math.max(0, r - 1.1) / .85, w = 1 + .06 * Math.sin(a * 5 + 1); p.setXYZ(i, x * w, Math.sin(a * 17 + r * 3) * .15 * e + Math.sin(a * 7 + 2) * .12 * e - e * e * .16, y * w); } lg.computeVertexNormals(); }
-  paint(lg, (k, x, y, z) => k.set('#a8d65a').lerp(new T.Color('#3d9a33'), clampN((Math.hypot(x, z) - .7) / 1.1)));
-  layer(new T.Mesh(lg, mat('#fff', .45, { vertexColors: true, side: T.DoubleSide, clearcoat: .3 })), .36, 1.42);
-  // crown
-  const crown = new T.Group(), dome = lathe([V(0, 1.02), V(.6, .97), V(1.18, .76), V(1.58, .4), V(1.7, .1), V(1.62, -.06), V(1.4, -.1), V(0, -.1)].reverse());
-  paint(dome, (k, x, y) => k.copy(mid).lerp(dark, clampN((y - .35) / .7) * .75).lerp(pale, y < .02 ? .75 : 0));
-  crown.add(new T.Mesh(dome, mat('#fff', .42, { vertexColors: true, clearcoat: .55, clearcoatRoughness: .35 })));
-  const seedN = 64, seed = new T.InstancedMesh(new T.SphereGeometry(.062, 10, 8), mat('#fff0cf', .5), seedN), d = new T.Object3D(), prof = new T.SplineCurve([V(0, 1.02), V(.6, .97), V(1.18, .76), V(1.58, .4)]);
-  for (let i = 0; i < seedN; i++) { const u = Math.sqrt((i + .5) / seedN) * .86, a = i * 2.39996 + hash(i, 1, 2) * .5, p = prof.getPoint(u), t = prof.getTangent(u), n = new T.Vector3(-t.y * Math.cos(a), t.x, -t.y * Math.sin(a)).normalize(); d.position.set(p.x * Math.cos(a), p.y + .012, p.x * Math.sin(a)); d.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), n); d.rotateY(hash(i, 3, 5) * 6.28); d.scale.set(.75, .5, 1.45); d.updateMatrix(); seed.setMatrixAt(i, d.matrix); }
-  crown.add(seed); layer(crown, .56, 2.35);
-  const api = { group: g, cam, R, w: 0, h: 0,
-    resize(w, h) { api.w = w; api.h = h; R.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1.25 : 1.75)); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
+  const env = studio(R); scene.environment = env.texture; scene.environmentIntensity = 1;
+  const key = new T.DirectionalLight('#fff0d8', 2.3); let tier = forced !== null ? T.MathUtils.clamp(+forced, 0, 2) : Math.min(gpu(R), low ? 1 : 2, kept.get()); const sm = TIER[tier][0]; key.position.set(-5, 8, 4.2); key.castShadow = true; key.shadow.mapSize.set(sm, sm); Object.assign(key.shadow.camera, { left: -3.4, right: 3.4, top: 3.6, bottom: -3.6, near: 1, far: 18 }); key.shadow.bias = -.0005; key.shadow.normalBias = .025; key.shadow.radius = low ? 3 : 5; scene.add(key);
+  const rim = new T.DirectionalLight('#ffc890', 1.5); rim.position.set(5, 4, -5); scene.add(rim);
+  const pack = { value: 1 }, g = new T.Group(), mats = {}, L = []; scene.add(g);
+  const src = {}; gltf.scene.traverse(o => { if (o.isMesh) src[o.name] = o; });
+  const skin = n => mats[n] ||= (() => {
+    const a = src[n].material, glaze = n === 'crown' || SLICES[n], m = new T[glaze ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial']({ // only the glazed and wet layers pay for a second coat of shine
+      map: a.map, normalMap: a.normalMap, roughnessMap: a.roughnessMap, aoMap: a.aoMap, vertexColors: n === 'seeds', roughness: a.roughnessMap ? 1 : a.roughness, side: n === 'lettuce' ? T.DoubleSide : T.FrontSide });
+    if (n.startsWith('cheese')) { m.color.set('#f09a0c'); m.envMapIntensity = .85; m.roughness = .62; }
+    if (n === 'crown') { m.clearcoat = .34; m.clearcoatRoughness = .3; }
+    if (n === 'patty') { m.roughness = .86; m.normalScale.setScalar(1.1); m.color.setScalar(1.18); }
+    if (n === 'tomato' || n === 'pickle') { m.clearcoat = .6; m.clearcoatRoughness = .1; }
+    [m.map, m.normalMap, m.roughnessMap].forEach(t => { if (t) t.anisotropy = low ? 2 : 8; });
+    m.onBeforeCompile = s => {
+      s.uniforms.uPack = pack; s.uniforms.uLeak = { value: LEAK[n] || 0 };
+      s.fragmentShader = 'uniform float uPack; uniform float uLeak;\n' + s.fragmentShader
+        // bright faces keep their colour instead of washing out: only the shine may go to white
+        .replace('vec3 totalSpecular', 'float mx = max( totalDiffuse.r, max( totalDiffuse.g, totalDiffuse.b ) ); if ( mx > .6 ) totalDiffuse *= ( .6 + .26 * ( 1. - exp( ( .6 - mx ) / .26 ) ) ) / mx;\n\tvec3 totalSpecular')
+        // occlusion inside the closed burger fades to each layer's own as the stack opens
+        .replace('#include <aomap_fragment>', T.ShaderChunk.aomap_fragment.replace('texture2D( aoMap, vAoMapUv ).r', 'mix( texture2D( aoMap, vAoMapUv ).b, texture2D( aoMap, vAoMapUv ).r, uPack )')
+          + '\n#if NUM_DIR_LIGHTS > 0\n{ vec3 kd = directionalLights[ 0 ].direction; float back = saturate( dot( - normal, kd ) ) * .8 + saturate( .45 - abs( dot( normal, kd ) ) ) * .6; reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[ 0 ].color * uLeak * back * .32;\n#ifdef USE_AOMAP\nreflectedLight.directDiffuse *= mix( 1., ambientOcclusion, .55 );\n#endif\n}\n#endif');
+    };
+    return m;
+  })();
+  const part = n => { const m = new T.Mesh(src[n].geometry, skin(n)); m.scale.copy(src[n].scale); m.position.copy(src[n].position); m.castShadow = m.receiveShadow = true; const h = new T.Group(); h.add(m); return h; };
+  for (const [n, y, ey, turn] of STACK) {
+    let o; if (SLICES[n]) { o = new T.Group(); SLICES[n].forEach(([x, dy, z, a, b, c]) => { const s = part(n); s.position.set(x, dy, z); s.rotation.set(a, b, c, 'YZX'); o.add(s); }); } else { o = part(n); o.rotation.y = turn; if (n === 'crown') o.add(part('seeds')); }
+    o.position.y = y; g.add(o); L.push([o, y, ey]);
+  }
+  // drawing too slowly for two seconds: one tier down, remembered for the visit, never up again
+  let beat = 0, last = 0, sum = 0, n = 0, rest = 0;
+  const judge = now => { const d = now - last; last = now; if (d > 200 || forced !== null) return; if ((rest -= d) > 0) return; sum += d; n++; if (sum < 2000) return; const avg = sum / n; sum = n = 0; if (avg < 40 || !tier) return; kept.set(--tier); rest = 3000; if (key.shadow.mapSize.x !== TIER[tier][0]) { key.shadow.mapSize.setScalar(TIER[tier][0]); key.shadow.map?.dispose(); key.shadow.map = null; } api.onTier?.(); };
+  R.shadowMap.autoUpdate = false;
+  const api = { get tier() { return tier; }, group: g, cam, R, scene, key, rim, w: 0, h: 0,
+    resize(w, h) { if (w === api.w && h === api.h) return; api.w = w; api.h = h; R.setPixelRatio(Math.min(devicePixelRatio || 1, weak ? 1.5 : 2)); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
     // e 0-1: how far apart, squash: bounce
-    pose({ e = 0, x = 0, y = 0, z = 0, s = 1, rx = 0, ry = 0, rz = 0, sq = 0 }) { L.forEach(([o, a, b], i) => { o.position.y = a + (b - a) * e; }); g.position.set(x, y, z); g.scale.set(s * (1 + sq * .5), s * (1 - sq), s * (1 + sq * .5)); g.rotation.set(rx, ry, rz); },
-    render() { R.render(scene, cam); },
+    pose({ e = 0, x = 0, y = 0, z = 0, s = 1, rx = 0, ry = 0, rz = 0, sq = 0 }) { L.forEach(([o, a, b]) => { o.position.y = a + (b - a) * e; }); pack.value = 1 - Math.min(1, e * 2.2); g.position.set(x, y, z); g.scale.set(s * (1 + sq * .5), s * (1 - sq), s * (1 + sq * .5)); g.rotation.set(rx, ry, rz);
+      // the light travels with the burger so the shadow map stays tight
+      key.target.position.copy(g.position); key.position.set(x - 5, y + 8, z + 4.2); key.target.updateMatrixWorld(); },
+    render() { R.shadowMap.needsUpdate = !(beat++ % TIER[tier][1]) || !key.shadow.map; R.render(scene, cam); judge(performance.now()); },
     // half height of the view at z=0, to convert screen fractions into world units
     view() { const h = Math.tan(cam.fov * Math.PI / 360) * cam.position.length(); return [h * cam.aspect, h]; },
-    dispose() { scene.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => m.dispose()); }); scene.environment.dispose(); R.dispose(); R.forceContextLoss(); } };
-  return api;
+    dispose() { Object.values(mats).forEach(m => m.dispose()); env.dispose(); R.dispose(); R.forceContextLoss(); } };
+  // compile, upload and draw once here, a step at a time, so the first frame on screen is an ordinary one
+  api.resize(w || innerWidth, h || innerHeight); api.pose({ y: 9 }); await R.compileAsync(scene, cam);
+  for (const t of new Set(Object.values(mats).flatMap(m => [m.map, m.normalMap, m.aoMap]).filter(Boolean))) { R.initTexture(t); await breathe(); }
+  api.render(); performance.mark('honk:burger'); return api;
 }
-const clampN = v => Math.max(0, Math.min(1, v));
