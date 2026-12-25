@@ -1,4 +1,4 @@
-// Renders the 50 branded placeholder photos. Replace any file in public/images with a real one of the same name.
+// Renders the branded placeholder photos. Replace any file in public/images with a real one of the same name.
 import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { IMAGES } from '../src/data/images.js';
@@ -15,7 +15,7 @@ const shapes = [
 mkdirSync('public/images', { recursive: true });
 const br = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const only = process.argv.slice(2).map(Number);
-const jobs = IMAGES.map((v, i) => [i + 1, v]).filter(([n]) => !only.length || only.includes(n));
+const jobs = Object.entries(IMAGES).map(([n, v]) => [+n, v]).filter(([n]) => !only.length || only.includes(n));
 await Promise.all([0, 1, 2, 3].map(async t => {
   const p = await br.newPage();
   for (const [n, [w, h, where, what]] of jobs.filter((_, i) => i % 4 === t)) {

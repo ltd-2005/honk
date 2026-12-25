@@ -30,6 +30,8 @@
 .fl-hero,.n-sky{background-image:linear-gradient(rgba(35,103,232,.66) 0 0),var(--feathers);background-size:auto,840px}
 .pt-hero{background-image:var(--confetti),var(--pinknic);background-size:760px,256px}
 .n-pink{background-image:linear-gradient(rgba(255,158,199,.4) 0 0),var(--confetti);background-size:auto,760px}
+.s-tomato .sh-pic::before{background-image:var(--cloth);background-size:200px;background-blend-mode:hard-light}.s-mustard .sh-pic::before{background-image:var(--retro);background-size:180px;background-blend-mode:hard-light}.s-grape .sh-pic::before{background-image:var(--drops);background-size:420px;background-blend-mode:hard-light}
+.jr-n{background-image:var(--stars);background-size:560px}
 .tun-st{background-image:var(--stars);background-size:700px}
 .bh-st{background-image:var(--asphalt),radial-gradient(circle at 50% 46%,#6E2A14,var(--ink) 62%);background-size:384px,auto;background-blend-mode:hard-light,normal}
 .ns{position:relative}.ns::before{content:"";position:absolute;inset:0;background:var(--stars) 0 0/700px;-webkit-mask:linear-gradient(#000 40%,transparent 84%);mask:linear-gradient(#000 40%,transparent 84%);pointer-events:none}

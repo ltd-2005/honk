@@ -2,12 +2,13 @@ import { img, btn, bbtn, add, x3, tape, wave, goose, food, icon } from './helper
 import { MENU, PLACES, hoursText, money, byId } from '../data/menu.js';
 
 const LANE = [
-  { k: 'burgers', c: 'tomato', n: 1, id: 'big-honk', h: 'smashed loud, stacked crooked', chips: ['burnt-onion jam', 'orange cheese', 'coaster pickle'], hat: { hat: 'chef' }, list: ['the big honk', 'the small honk', 'gander melt', 'pond and garden'] },
-  { k: 'fries', c: 'mustard', n: 2, id: 'dropped-fries', h: 'dropped once, famous since', chips: ['twice fried', 'high salt', 'no ketchup shame'], hat: { hat: 'cap', c: '#F0371E' }, list: ['dropped fries', 'waffle roads', 'gravy pond', 'onion hoops'] },
-  { k: 'fizz', c: 'grape', n: 3, id: 'cherry-stop', h: 'four colours, zero restraint', chips: ['cherry', 'amber', 'lime', 'blue'], hat: { hat: 'shades' }, list: ['cherry stop', 'amber gamble', 'lime light', 'blue brake'] },
+  { k: 'burgers', c: 'tomato', id: 'big-honk', h: 'smashed loud, stacked crooked', chips: ['burnt-onion jam', 'orange cheese', 'coaster pickle'], hat: { hat: 'chef' }, on: [['melt'], ['burger2'], ['burger']], list: ['the big honk', 'the small honk', 'gander melt', 'pond and garden'] },
+  { k: 'fries', c: 'mustard', id: 'dropped-fries', h: 'dropped once, famous since', chips: ['twice fried', 'high salt', 'no ketchup shame'], hat: { hat: 'cap', c: '#F0371E' }, on: [['waffle'], ['hoops'], ['fries']], list: ['dropped fries', 'waffle roads', 'gravy pond', 'onion hoops'] },
+  { k: 'fizz', c: 'grape', id: 'cherry-stop', h: 'four colours, zero restraint', chips: ['cherry', 'amber', 'lime', 'blue'], hat: { hat: 'shades' }, on: [['cup', '#3FAE3A'], ['cup', '#2367E8'], ['cup', '#FF9A1F'], ['cup', '#E0173F']], list: ['cherry stop', 'amber gamble', 'lime light', 'blue brake'] },
 ];
 const FLAV = ['cherry-stop', 'amber-go', 'lime-light', 'blue-brake'].map(i => byId[i]);
-const BELT = [['big-honk', 4], ['dropped-fries', 5], ['hoops', 6], ['pink-slip', 7], ['tenders', 8], ['bumper-pie', 9]];
+// [dish, width of the cut-out on its plate, empty space under the dish in the cut-out], both in % of the picture
+const BELT = [['big-honk', 112, 9.4], ['dropped-fries', 104, 1], ['hoops', 112, 25.8], ['pink-slip', 118, 1], ['tenders', 116, 23.3], ['bumper-pie', 108, 21.2]];
 const RCPT = [['1974', 'one hut, second hand', '40.00'], ['1974', 'one fry, dropped', '0.00'], ['1974', 'one goose, hungry', '0.00'], ['1975', 'one horn, for the goose', '3.50'], ['1981', 'second window, Saltmarsh Pier', '910.00'], ['1988', 'speaker post, too loud', '62.00'], ['1988', 'complaint from Quillgate', '0.00'], ['1996', 'lane on a car park roof', '7,400.00'], ['2009', 'blue raspberry, still unexplained', '11.20'], ['2024', 'fifty years of dropped fries', '0.00']];
 const STOPS = [['pondbury', 'l'], ['marrow', 'r'], ['tallow', 'l'], ['neon', 'r'], ['saltmarsh', 'l'], ['foghorn', 'r']];
 const CREW = [['Odile', 'speaker', { hat: 'headset', c: '#2367E8' }, 'tomato', 'She has taken 41,000 orders and misheard nine.'], ['Baz', 'grill', { hat: 'chef' }, 'mustard', 'Smashes each patty once. Only once.'], ['Junie', 'fountain', { hat: 'shades' }, 'grape', 'Invented lime light during a power cut.'], ['Mags', 'fryer', { hat: 'cap', c: '#F0371E' }, 'pickle', 'Salts from a ladder.'], ['Tobias', 'night window', { hat: 'beanie', c: '#5B2A8C', scarf: '#F0371E' }, 'sky', 'Has not seen a morning since spring.'], ['Prudence', 'parties', { hat: 'bow', c: '#F0371E' }, 'pink', 'Can fold a paper crown in four seconds.'], ['Gerald', 'the goose', { hat: 'crown' }, 'cream', 'Owns nothing. Runs everything.']];
@@ -25,8 +26,8 @@ export const home = {
     ${LANE.map((l, i) => `
     ${i ? `<div class="seg" data-i="${i}" style="--bg:var(--${l.c})">${i === 2 ? '<i class="floor"></i>' : ''}</div>` : ''}
     <div class="word w-${l.c}" data-i="${i}">${x3(l.k)}</div><div class="disc" data-i="${i}"></div>
-    <article class="sheet s-${l.c}" data-i="${i}"><i class="lip"></i><div class="sheet-f"><h2>${l.h}</h2>${img(l.n, 'sh-img')}
-      <div class="ui a">${food(byId[l.id].art, byId[l.id].c)}<span>${byId[l.id].name}</span></div><div class="ui b"><b>${money(byId[l.id].price)}</b></div>
+    <article class="sheet s-${l.c}" data-i="${i}"><i class="lip"></i><div class="sheet-f"><h2>${l.h}</h2><div class="sh-pic">${l.on.map(([a, c]) => `<i>${food(a, c, '420px')}</i>`).join('')}</div>
+      <div class="ui a"><span>${byId[l.id].name}</span></div><div class="ui b"><b>${money(byId[l.id].price)}</b></div>
       <p class="chips">${l.chips.map(c => `<span>${c}</span>`).join('')}</p>${add(l.id, 'big')}</div></article>
     <ol class="roadlist r-${l.c}" data-i="${i}">${l.list.map(n => { const m = MENU.find(m => m.name === n); return `<li><span>${n}</span><b>${money(m.price)}</b></li>`; }).join('')}</ol>`).join('')}
   </div>
@@ -46,7 +47,7 @@ export const home = {
 
 <section class="belt" id="belt"><div class="belt-st">
   <div class="belt-h"><h2 data-kin>round it goes</h2><p>Six favourites on one belt. Drag it, or keep scrolling and let it come to you.</p></div>
-  <div class="belt-3d"><div class="belt-ring"><i></i><i></i><i></i><i></i></div>${BELT.map(([id, n], i) => `<div class="plate" data-i="${i}">${img(n, 'duo')}</div>`).join('')}</div>
+  <div class="belt-3d"><div class="belt-ring"><i></i><i></i><i></i><i></i></div>${BELT.map(([id, w, gap], i) => `<div class="plate" data-i="${i}"><i></i><div class="dish" style="--dw:${w}%;--gap:${gap}%">${food(byId[id].art, byId[id].c, '(max-width:900px) 48vw, 26vw')}</div></div>`).join('')}</div>
   <div class="belt-d" aria-live="off">${BELT.map(([id]) => `<div><h3>${byId[id].name}</h3><p>${byId[id].d}</p><div class="row"><b>${money(byId[id].price)}</b>${add(id)}</div></div>`).join('')}</div>
 </div></section>
 
