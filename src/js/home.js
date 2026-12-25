@@ -10,7 +10,7 @@ export function stretchWord(el, base, amp, live = () => true) {
 }
 
 function lane(root, ready) {
-  const run = $('.run', root), st = $('.stage', run), world = $('.world', st), segs = $$('.seg', world), wings = $$('.wing', world), words = $$('.word', world), discs = $$('.disc', world), sheets = $$('.sheet', world), lists = $$('.roadlist', world), ground = $('.ground', world), hword = $('.hword', world), panes = $$('.panes i', world), hill = $('.hill', st), hcopy = $('.hcopy', st), dock = $('.dock', st), sides = $$('.side', st), rail = $('.rail', st), dots = $$('li', rail), cv = $('.burger3d', st), hfall = $('.hfall', st);
+  const run = $('.run', root), st = $('.stage', run), world = $('.world', st), segs = $$('.seg', world), wings = $$('.wing', world), floor = $('.floor', world), words = $$('.word', world), discs = $$('.disc', world), sheets = $$('.sheet', world), lists = $$('.roadlist', world), ground = $('.ground', world), hword = $('.hword', world), panes = $$('.panes i', world), hill = $('.hill', st), hcopy = $('.hcopy', st), dock = $('.dock', st), sides = $$('.side', st), rail = $('.rail', st), dots = $$('li', rail), cv = $('.burger3d', st), hfall = $('.hfall', st);
   const CH = 2100, C0 = i => 900 + i * CH, TILT = 58, N = words.length, END = C0(N - 1) + 2000;
   let k = 1, P = 1100, keys = [], total = 1, dw = 0, burger = null, cur = { s: 0, tilt: 0, q: 0, out: 0 }, drop = { y: 7, sq: 0 }, spin = 0, dirty = true;
   const paneSpec = [[-.44, .1, .2, .3], [-.2, .02, .17, .26], [.36, .06, .22, .34], [-.4, .5, .19, .36], [.12, .56, .2, .34], [.42, .5, .2, .4]];
@@ -40,6 +40,7 @@ function lane(root, ready) {
     const fold = ease(span(q, .1, .85)), ln = q > .5; if (segs[0]._ln !== ln) { segs[0]._ln = ln; segs[0].classList.toggle('lined', ln); }
     // the sides of the cloth drop off the edge of the road and sink into the grass
     wings.forEach((w, i) => { show(w, fold < 1); if (fold < 1) w.style.transform = `rotateY(${deg((i ? 1 : -1) * 90 * fold)})`; });
+    const fl = (1 - span(out, 0, .2)).toFixed(2); if (floor._o !== fl) floor.style.opacity = floor._o = fl;
     const hero = q < 1.02 && s < dw + 900; show(hword, hero); panes.forEach((p, i) => { show(p, q < .8); p.style.transform = `translate3d(${px(S.px * -(14 + i * 7))},${px(S.py * -(10 + i * 5))},0) skewX(-7deg)`; p.style.opacity = (1 - span(q, .1, .7)).toFixed(2); });
     for (let i = 0; i < N; i++) {
       const w = words[i], d = w._d - s, on = q > .6 && d < 1350 && d > -420; show(w, q > .5 && d < 2600 && d > -520); show(discs[i], q > .5 && d < 2600 && d > -900);

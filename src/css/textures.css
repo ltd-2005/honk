@@ -14,15 +14,17 @@
 .st-hero,.n-tomato{background-image:var(--retro);background-size:240px;background-blend-mode:hard-light}
 .jr-hero{background-image:var(--dots);background-size:480px;background-blend-mode:hard-light}
 .gl-hero{background-image:var(--chalk);background-size:720px;background-blend-mode:hard-light}
-.pour.live .pour-st,.fz-st,.fz-b,.n-grape{background-image:var(--drops);background-size:600px;background-blend-mode:hard-light}
+.pour-st::before,.fz-st,.fz-b,.n-grape{background-image:var(--drops);background-size:600px;background-blend-mode:hard-light}
 /* the blend needs the colour on the same element as the tile */
-.belt-st,.kt-st,.years-st,.pour.live .pour-st{background-color:inherit}.tun-c{background-color:var(--pink)}
+.belt-st,.kt-st,.years-st{background-color:inherit}.tun-c{background-color:var(--pink)}
 
 /* painted tiles */
 .ord,.pt-c{background-image:var(--picnic);background-size:256px}.map,.tun-c{background-image:var(--pinknic);background-size:256px}
 .rcpt-st{background-image:var(--daisy),var(--grass);background-size:900px,640px}.n-pickle{background-image:linear-gradient(rgba(16,74,41,.4) 0 0),var(--daisy),var(--grass);background-size:auto,900px,640px}
 .lc,.fl-p{background-image:linear-gradient(rgba(16,74,41,.62) 0 0),var(--grass);background-size:auto,640px}
-.seg[data-i="2"]{background-image:var(--terrazzo);background-size:720px;background-blend-mode:normal}
+.seg[data-i="2"]{background-image:none}.seg .floor{position:absolute;inset:0;background:var(--terrazzo) 0 0/720px;will-change:opacity}
+/* the road widens to plain grape, then the cold glass mists over */
+.pour-st::before{content:"";position:absolute;inset:0;background-color:var(--grape);opacity:0}.pour.live .pour-st::before{opacity:1;animation:mist .9s var(--out)}@keyframes mist{from{opacity:0}}
 .fz-s{background-image:linear-gradient(rgba(255,243,220,.45) 0 0),var(--terrazzo);background-size:auto,720px}.fz-b{background-image:linear-gradient(rgba(255,158,199,.45) 0 0),var(--drops);background-size:auto,600px;background-blend-mode:normal,hard-light}
 .mn-hero{background-image:var(--seeds);background-size:640px}.n-mustard,.done{background-image:linear-gradient(rgba(255,183,27,.4) 0 0),var(--seeds);background-size:auto,640px}
 .fl-hero,.n-sky{background-image:linear-gradient(rgba(35,103,232,.66) 0 0),var(--feathers);background-size:auto,840px}
@@ -36,7 +38,7 @@
 .flk .wave{background-color:var(--orange);background-position:0 calc(100% - 1px);-webkit-mask:var(--wv) 0 0/100% 100%;mask:var(--wv) 0 0/100% 100%;--wv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 90' preserveAspectRatio='none'%3E%3Cpath d='M0 90V40Q120-10 240 40T480 40 720 40 960 40 1200 40 1440 40V90Z'/%3E%3C/svg%3E")}.flk .wave path{fill:none}
 
 /* the lane: a picnic cloth across the whole screen, then a runner laid over a lawn at night */
-.ground{width:3600px;height:2300px;margin-left:-1800px;background:linear-gradient(rgba(12,8,7,.3) 0 0),var(--grass) 0 0/320px;will-change:transform}
+.ground{width:3600px;height:3600px;margin-left:-1800px;background:linear-gradient(rgba(12,8,7,.3) 0 0),var(--grass) 0 0/320px;will-change:transform}
 .seg,.wing{will-change:transform}
 .wing{width:2400px;background-color:var(--tomato);backface-visibility:hidden}.wing.l{margin-left:-2990px;background-position:100% 0;transform-origin:100% 50%}.wing.r{margin-left:590px;background-position:-1180px 0;transform-origin:0 50%}
 .seg.first::before,.seg.first::after{opacity:0;transition:opacity .5s}.seg.first.lined::before,.seg.first.lined::after{opacity:1}

@@ -23,7 +23,7 @@ export const home = {
     <div class="panes"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="hword" aria-hidden="true"><span>h</span><span>o</span><span>n</span><span>k</span></div>
     ${LANE.map((l, i) => `
-    ${i ? `<div class="seg" data-i="${i}" style="--bg:var(--${l.c})"></div>` : ''}
+    ${i ? `<div class="seg" data-i="${i}" style="--bg:var(--${l.c})">${i === 2 ? '<i class="floor"></i>' : ''}</div>` : ''}
     <div class="word w-${l.c}" data-i="${i}">${x3(l.k)}</div><div class="disc" data-i="${i}"></div>
     <article class="sheet s-${l.c}" data-i="${i}"><i class="lip"></i><div class="sheet-f"><h2>${l.h}</h2>${img(l.n, 'sh-img')}
       <div class="ui a">${food(byId[l.id].art, byId[l.id].c)}<span>${byId[l.id].name}</span></div><div class="ui b"><b>${money(byId[l.id].price)}</b></div>

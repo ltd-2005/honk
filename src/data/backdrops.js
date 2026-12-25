@@ -4,7 +4,7 @@
 export const BACKDROPS = {
   1: ['.rcpt-st', 'rgba(8,40,20,.18)'],
   2: ['.ord', 'rgba(255,243,220,.62)'],
-  3: ['.pour.live .pour-st', 'rgba(60,20,100,.3)'],
+  3: ['.pour-st::before', 'rgba(60,20,100,.3)'],
   4: ['.belt-st', 'rgba(20,60,160,.3)'],
   5: ['.mn-hero', 'rgba(255,183,27,.2)'],
   6: ['.bh-st', 'rgba(20,10,6,.45)'],
