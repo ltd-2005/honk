@@ -44,7 +44,7 @@ export const splitWords = el => {
 export function reveals(root) {
   $$('[data-split]', root).forEach(splitWords);
   const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add('in'); io.unobserve(e.target); setTimeout(() => e.target.classList.add('dn'), 1700); }), { threshold: .16 });
-  $$('[data-split],[data-r],.shut-row,.flk-row', root).forEach(e => io.observe(e));
+  $$('[data-split],[data-r],.flk-row', root).forEach(e => io.observe(e));
   cleans.push(() => io.disconnect());
   // lines of text that light up word by word with the scroll
   $$('[data-lit]', root).forEach(el => { el.innerHTML = el.textContent.trim().split(/\s+/).map(w => `<span>${w}</span>`).join(' '); const w = $$('span', el); loop(el, () => { const r = el.getBoundingClientRect(), p = span(S.H * .86 - r.top, 0, r.height + S.H * .3) * (w.length + 6); w.forEach((s, i) => { const o = clamp((p - i) / 6, .16, 1).toFixed(2); if (s._o !== o) s.style.setProperty('--o', s._o = o); }); }); });

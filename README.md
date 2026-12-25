@@ -2,7 +2,7 @@
 
 # honk
 
-A made-up drive-thru chain run by a goose. One main page with ten sections, plus twelve nested pages.
+A made-up drive-thru chain run by a goose. One main page with nine sections, plus twelve nested pages.
 
 - `npm install`, then `npm run dev` to work on it, `npm run build` to make `dist/`. Every push to `main` builds the site and publishes it to the `gh-pages` branch.
 - Photos: see `IMAGES.md`. The build stops if there are not exactly 50 slots, each used once.
