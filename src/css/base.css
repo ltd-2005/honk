@@ -3,7 +3,7 @@
 :root{color-scheme:light;--tomato:#F0371E;--mustard:#FFB71B;--grape:#5B2A8C;--pickle:#1E7A46;--sky:#2367E8;--pink:#FF9EC7;--orange:#FF7A1F;--cream:#FFF3DC;--ink:#1B100C;--night:#0C0807;
 --disp:Anybody,Impact,sans-serif;--body:Gabarito,system-ui,sans-serif;--out:cubic-bezier(.16,1,.3,1);--back:cubic-bezier(.34,1.56,.64,1);--io:cubic-bezier(.76,0,.24,1);--m:max(4vw,18px);--r8:8px}
 *{box-sizing:border-box;margin:0}
-html{background:var(--night);scrollbar-width:none;-webkit-text-size-adjust:100%}html::-webkit-scrollbar{display:none}
+html{background:var(--night);-webkit-text-size-adjust:100%}html.js{scrollbar-width:none}html.js::-webkit-scrollbar{display:none}
 body{font:500 18px/1.5 var(--body);color:var(--ink);overflow-x:clip;-webkit-font-smoothing:antialiased}
 html.lenis,html.lenis body{height:auto}.lenis-stopped{overflow:hidden}
 h1,h2,h3,.big{font-family:var(--disp);font-weight:900;font-stretch:58%;line-height:.92;letter-spacing:-.005em;text-wrap:balance}
@@ -71,7 +71,10 @@ main{display:block;position:relative;overflow-x:clip;background:var(--cream)}
 .foot-word{display:flex;justify-content:center;font:900 33vw/.76 var(--disp);font-stretch:100%;color:var(--tomato);white-space:nowrap;padding-bottom:3vh}
 /* transition, scrollbar, cursor, toast, cover */
 .wipe{position:fixed;inset:0;z-index:80;display:flex;pointer-events:none;visibility:hidden}.wipe i{flex:1;margin-right:-1px;background:var(--wc,var(--tomato));transform:scaleY(0);transform-origin:50% 100%}.wipe b{position:absolute;left:0;right:0;top:50%;margin-top:-.5em;text-align:center;font:900 min(15vw,190px)/1 var(--disp);font-stretch:58%;color:var(--cream);opacity:0}
-.sb{position:fixed;z-index:70;right:3px;top:3px;bottom:3px;width:7px;border-radius:4px;background:rgba(27,16,12,.28);mix-blend-mode:normal}.sb i{position:absolute;left:0;top:0;width:7px;height:60px;border-radius:4px;background:var(--cream);box-shadow:0 0 0 1px var(--ink);cursor:grab}
+/* scrollbar: above every layer (menu, picture viewer, page wipe, opening cover), only the pointer dot is higher */
+.sb{position:fixed;z-index:94;right:0;top:0;bottom:0;width:14px;background:var(--ink);box-shadow:inset 1px 0 rgba(255,243,220,.28);display:none;touch-action:none;user-select:none;-webkit-user-select:none}.js .sb{display:block}
+.sb i{position:absolute;left:3px;right:3px;top:3px;height:60px;border-radius:4px;background:var(--mustard);cursor:grab;transition:background .16s,left .16s var(--out),right .16s var(--out)}.sb i::before{content:"";position:absolute;inset:0 -3px 0 -10px}
+.sb.drag i{background:var(--tomato);left:1px;right:1px;cursor:grabbing}@media(hover:hover){.sb:hover i{background:var(--tomato);left:1px;right:1px}}@media(pointer:coarse){.sb{width:8px}.sb i{left:1px;right:1px}}
 .cur{position:fixed;left:0;top:0;z-index:95;pointer-events:none;display:none}.cur b{position:absolute;left:-7px;top:-7px;min-width:14px;height:14px;border-radius:7px;background:var(--cream);box-shadow:0 0 0 2.5px var(--ink);font:700 15px/1 var(--body);color:var(--ink);white-space:nowrap;transition:background .16s,padding .3s var(--out),height .3s var(--out)}
 .cur.on b{background:var(--mustard)}.cur.lab b{padding:9px 12px;height:34px;transform:translate(10px,10px)}
 @media(hover:hover) and (pointer:fine) and (min-width:1024px){.fine .cur{display:block}.fine,.fine *{cursor:none!important}.fine input[type=range]{cursor:none!important}}
