@@ -21,6 +21,9 @@ npm i --no-save sharp meshoptimizer @gltf-transform/core @gltf-transform/functio
 | `crust.py <out> <width> <samples>` | the footer bun's crust and its sesame |
 | `bake.py <out>` | bakes the burger's detail into maps for the live model |
 | `cutouts.mjs <renders>` | PNG renders to `public/food` and `public/models` |
-| `pack.mjs <bake>` | baked burger to `public/models/burger.glb` and `burger-lite.glb` |
+| `pack.mjs <bake>` | baked burger to `<bake>/burger-full.glb`, at full detail |
+| `slim.mjs <burger-full.glb>` | full burger to `public/models/burger.glb` and `burger-lite.glb`: how many faces and how big a map each layer keeps is the table at the top |
 
 Run the `.py` files with `./v/bin/python`, and the `.mjs` files with `node` from the repo root.
+
+The full-detail burger is not in the repo's current files. It is `public/models/burger.glb` as of commit `22f4b43`: `git show 22f4b43:public/models/burger.glb > burger-full.glb`.
