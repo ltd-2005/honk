@@ -1,0 +1,48 @@
+/* Background textures. Tiles are baked by scripts/textures.mjs; section colours stay in the other files.
+   Grey tiles go over the section's own colour with hard-light, so one file works on every colour. */
+:root{--cloth:url(/textures/cloth.webp);--linen:url(/textures/linen.webp);--picnic:url(/textures/picnic.webp);--pinknic:url(/textures/pinknic.webp);--grass:url(/textures/grass.webp);--daisy:url(/textures/daisy.webp);--tile:url(/textures/tile.webp);--subway:url(/textures/subway.webp);--paper:url(/textures/paper.webp);--asphalt:url(/textures/asphalt.webp);--card:url(/textures/card.webp);--planks:url(/textures/planks.webp);--retro:url(/textures/retro.webp);--dots:url(/textures/dots.webp);--chalk:url(/textures/chalk.webp);--drops:url(/textures/drops.webp);--terrazzo:url(/textures/terrazzo.webp);--confetti:url(/textures/confetti.webp);--seeds:url(/textures/seeds.webp);--feathers:url(/textures/feathers.webp);--stars:url(/textures/stars.webp)}
+
+/* grey tiles */
+.seg,.wing,.menu-sw,.bh-s,.pt-k{background-image:var(--cloth);background-size:256px;background-blend-mode:hard-light}
+.gl,.dt-p,.tape,.n-cream{background-image:var(--linen);background-size:256px;background-blend-mode:hard-light}
+.st-in,.mnl,.bh-p,.jr,.paper-in,.lc-m{background-image:var(--paper);background-size:600px;background-blend-mode:hard-light}
+.belt-st,.kt-st,.n-orange{background-image:var(--tile);background-size:480px;background-blend-mode:hard-light}
+.kt-i{background-image:var(--subway);background-size:480px;background-blend-mode:hard-light}
+.dt,.dt-s,.n-ink,.n-night{background-image:var(--asphalt);background-size:512px;background-blend-mode:hard-light}
+.seg[data-i="1"],.st-g2,.pt-p{background-image:var(--card);background-size:480px;background-blend-mode:hard-light}
+.years-st,.flk,.flk .wave,.fl-c{background-image:var(--planks);background-size:640px;background-blend-mode:hard-light}
+.st-hero,.n-tomato{background-image:var(--retro);background-size:240px;background-blend-mode:hard-light}
+.jr-hero{background-image:var(--dots);background-size:480px;background-blend-mode:hard-light}
+.gl-hero{background-image:var(--chalk);background-size:720px;background-blend-mode:hard-light}
+.pour.live .pour-st,.fz-st,.fz-b,.n-grape{background-image:var(--drops);background-size:600px;background-blend-mode:hard-light}
+/* the blend needs the colour on the same element as the tile */
+.belt-st,.kt-st,.years-st,.pour.live .pour-st{background-color:inherit}.tun-c{background-color:var(--pink)}
+
+/* painted tiles */
+.ord,.pt-c{background-image:var(--picnic);background-size:256px}.map,.tun-c{background-image:var(--pinknic);background-size:256px}
+.rcpt-st{background-image:var(--daisy),var(--grass);background-size:900px,640px}.n-pickle{background-image:linear-gradient(rgba(16,74,41,.4) 0 0),var(--daisy),var(--grass);background-size:auto,900px,640px}
+.lc,.fl-p{background-image:linear-gradient(rgba(16,74,41,.62) 0 0),var(--grass);background-size:auto,640px}
+.seg[data-i="2"]{background-image:var(--terrazzo);background-size:720px;background-blend-mode:normal}
+.fz-s{background-image:linear-gradient(rgba(255,243,220,.45) 0 0),var(--terrazzo);background-size:auto,720px}.fz-b{background-image:linear-gradient(rgba(255,158,199,.45) 0 0),var(--drops);background-size:auto,600px;background-blend-mode:normal,hard-light}
+.mn-hero{background-image:var(--seeds);background-size:640px}.n-mustard,.done{background-image:linear-gradient(rgba(255,183,27,.4) 0 0),var(--seeds);background-size:auto,640px}
+.fl-hero,.n-sky{background-image:linear-gradient(rgba(35,103,232,.66) 0 0),var(--feathers);background-size:auto,840px}
+.pt-hero{background-image:var(--confetti),var(--pinknic);background-size:760px,256px}
+.n-pink{background-image:linear-gradient(rgba(255,158,199,.4) 0 0),var(--confetti);background-size:auto,760px}
+.tun-st{background-image:var(--stars);background-size:700px}
+.bh-st{background-image:var(--asphalt),radial-gradient(circle at 50% 46%,#6E2A14,var(--ink) 62%);background-size:384px,auto;background-blend-mode:hard-light,normal}
+.ns{position:relative}.ns::before{content:"";position:absolute;inset:0;background:var(--stars) 0 0/700px;-webkit-mask:linear-gradient(#000 40%,transparent 84%);mask:linear-gradient(#000 40%,transparent 84%);pointer-events:none}
+
+/* the wave on top of the flock is cut from the same boards */
+.flk .wave{background-color:var(--orange);background-position:0 calc(100% - 1px);-webkit-mask:var(--wv) 0 0/100% 100%;mask:var(--wv) 0 0/100% 100%;--wv:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 90' preserveAspectRatio='none'%3E%3Cpath d='M0 90V40Q120-10 240 40T480 40 720 40 960 40 1200 40 1440 40V90Z'/%3E%3C/svg%3E")}.flk .wave path{fill:none}
+
+/* the lane: a picnic cloth across the whole screen, then a runner laid over a lawn at night */
+.ground{width:3600px;height:2300px;margin-left:-1800px;background:linear-gradient(rgba(12,8,7,.3) 0 0),var(--grass) 0 0/320px;will-change:transform}
+.seg,.wing{will-change:transform}
+.wing{width:2400px;background-color:var(--tomato);backface-visibility:hidden}.wing.l{margin-left:-2990px;background-position:100% 0;transform-origin:100% 50%}.wing.r{margin-left:590px;background-position:-1180px 0;transform-origin:0 50%}
+.seg.first::before,.seg.first::after{opacity:0;transition:opacity .5s}.seg.first.lined::before,.seg.first.lined::after{opacity:1}
+.panes i{background:rgba(150,16,2,.26)}
+.hill{background-image:linear-gradient(90deg,rgba(240,55,30,.16) 2px,transparent 2px),linear-gradient(rgba(240,55,30,.16) 2px,transparent 2px),var(--paper);background-size:44px 44px,44px 44px,600px;background-blend-mode:normal,normal,hard-light;background-position:50% 0}
+.tabs button[aria-pressed=false]{background:var(--cream)}
+@media(hover:hover){.tabs button[aria-pressed=false]:hover{background:var(--mustard)}}
+
+@media(max-width:900px){.map,.tun-c,.menu-sw,.bh-s,.pt-k,.ord,.pt-c{background-size:192px}.belt-st,.kt-st,.n-orange,.kt-i{background-size:360px}.mn-hero{background-size:480px}.n-mustard,.done{background-size:auto,480px}.fl-hero,.n-sky{background-size:auto,600px}.pt-hero{background-size:560px,192px}.fz-s{background-size:auto,560px}.years-st,.flk,.flk .wave,.fl-c{background-size:480px}}

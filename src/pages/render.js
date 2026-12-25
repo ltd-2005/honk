@@ -2,12 +2,17 @@ import { home } from './home.js';
 import { inner } from './inner.js';
 import { used, goose, icon, btn, food } from './helpers.js';
 import { PAGES } from '../data/menu.js';
+import { BACKDROPS } from '../data/backdrops.js';
+import { existsSync, readdirSync } from 'node:fs';
 const all = { index: home, ...inner };
 export const PAGE_FILES = Object.keys(all);
 const out = {};
 for (const k of PAGE_FILES) out[k] = all[k].html();
 const dupes = used.filter((n, i) => used.indexOf(n) !== i), missing = Array.from({ length: 50 }, (_, i) => i + 1).filter(n => !used.includes(n));
 if (used.length !== 50 || dupes.length || missing.length) throw new Error(`Image slots: ${used.length} used, duplicates [${dupes}], missing [${missing}]`);
+
+const shots = existsSync('public/backdrops') ? readdirSync('public/backdrops').filter(f => /^\d+[-.].*(jpe?g|png|webp|avif)$/i.test(f) && BACKDROPS[parseInt(f)]) : [];
+const backdrops = shots.map(f => { const [s, veil] = BACKDROPS[parseInt(f)]; return `body ${s}{background-image:linear-gradient(${veil} 0 0),url("./backdrops/${encodeURI(f)}");background-size:cover;background-position:center;background-blend-mode:normal}`; }).join('');
 
 const links = PAGES.map(([h, n, d, c]) => `<li><a href="${h}.html" data-c="${c}"><span class="mn">${n}</span><span class="md">${d}</span></a></li>`).join('');
 export function renderPage(k) {
@@ -29,6 +34,7 @@ export function renderPage(k) {
 <link rel="stylesheet" href="/src/css/base.css">
 <link rel="stylesheet" href="/src/css/home.css">
 <link rel="stylesheet" href="/src/css/pages.css">
+<link rel="stylesheet" href="/src/css/textures.css">${backdrops ? `\n<style>${backdrops}</style>` : ''}
 </head>
 <body data-page="${k}">
 <a class="skip" href="#main">Skip to the food</a>

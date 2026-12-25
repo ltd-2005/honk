@@ -25,7 +25,7 @@ export const home = {
 <section class="run" id="lane" aria-label="honk, and the drive-thru lane"><div class="stage">
   <div class="world">
     <div class="ground"></div>
-    <div class="seg first" style="--bg:var(--tomato)"></div>
+    <div class="seg first" style="--bg:var(--tomato)"></div><i class="wing l"></i><i class="wing r"></i>
     <div class="panes"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="hword" aria-hidden="true"><span>h</span><span>o</span><span>n</span><span>k</span></div>
     ${LANE.map((l, i) => `

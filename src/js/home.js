@@ -10,13 +10,13 @@ export function stretchWord(el, base, amp, live = () => true) {
 }
 
 function lane(root, ready) {
-  const run = $('.run', root), st = $('.stage', run), world = $('.world', st), segs = $$('.seg', world), words = $$('.word', world), discs = $$('.disc', world), sheets = $$('.sheet', world), lists = $$('.roadlist', world), ground = $('.ground', world), hword = $('.hword', world), panes = $$('.panes i', world), hill = $('.hill', st), hcopy = $('.hcopy', st), dock = $('.dock', st), sides = $$('.side', st), rail = $('.rail', st), dots = $$('li', rail), cv = $('.burger3d', st), hfall = $('.hfall', st);
+  const run = $('.run', root), st = $('.stage', run), world = $('.world', st), segs = $$('.seg', world), wings = $$('.wing', world), words = $$('.word', world), discs = $$('.disc', world), sheets = $$('.sheet', world), lists = $$('.roadlist', world), ground = $('.ground', world), hword = $('.hword', world), panes = $$('.panes i', world), hill = $('.hill', st), hcopy = $('.hcopy', st), dock = $('.dock', st), sides = $$('.side', st), rail = $('.rail', st), dots = $$('li', rail), cv = $('.burger3d', st), hfall = $('.hfall', st);
   const CH = 2100, C0 = i => 900 + i * CH, TILT = 58, N = words.length, END = C0(N - 1) + 2000;
   let k = 1, P = 1100, keys = [], total = 1, dw = 0, burger = null, cur = { s: 0, tilt: 0, q: 0, out: 0 }, drop = { y: 7, sq: 0 }, spin = 0, dirty = true;
   const paneSpec = [[-.44, .1, .2, .3], [-.2, .02, .17, .26], [.36, .06, .22, .34], [-.4, .5, .19, .36], [.12, .56, .2, .34], [.42, .5, .2, .4]];
   const layout = () => {
     const W = S.W, H = S.H; k = W < 700 ? W / 760 : Math.max(.72, Math.min(W / 1280, H / 700)); P = 1100 * k; st.style.perspective = P + 'px';
-    segs.forEach((e, i) => { const a = i ? C0(i) - 60 : -700, b = i < N - 1 ? C0(i + 1) - 60 : END + 2600; e.style.bottom = a + 'px'; e.style.height = b - a + 'px'; e._a = a; e._b = b; });
+    segs.forEach((e, i) => { const a = i ? C0(i) - 60 : -700, b = i < N - 1 ? C0(i + 1) - 60 : END + 2600; e.style.bottom = a + 'px'; e.style.height = b - a + 'px'; e._a = a; e._b = b; if (!i) wings.forEach(w => { w.style.bottom = e.style.bottom; w.style.height = e.style.height; }); });
     words.forEach((e, i) => { e._d = C0(i) + 330; e.style.bottom = e._d + 'px'; e.style.marginLeft = -e.offsetWidth / 2 + 'px'; const f = Math.min(1, 940 / e.offsetWidth); e._f = f; discs[i].style.bottom = e._d - 360 + 'px'; });
     sheets.forEach((e, i) => { e._d = C0(i) + 780; e.style.bottom = e._d + 'px'; }); lists.forEach((e, i) => { e._d = C0(i) + 1520; e.style.bottom = e._d + 'px'; $$('li', e).forEach((l, j, a) => { l._d = e._d + (a.length - j - .5) * 112; }); });
     const tall = W < H, fs = tall ? (W - 16) * .92 / 1.72 : Math.min(W * .325, H * .68); dw = H * (tall ? .47 : .285) / k; hword.style.fontSize = fs / k + 'px'; hword.style.letterSpacing = tall ? '.035em' : ''; hword.style.bottom = dw + 'px'; hword.style.width = W / k + 'px'; hword.style.marginLeft = -W / k / 2 + 'px';
@@ -35,8 +35,11 @@ function lane(root, ready) {
     const { s, tilt, q, out } = cur, H = S.H, W = S.W;
     world.style.transform = `translate3d(${W / 2}px,${H}px,0) scale3d(${k},${k},${k}) rotateX(${deg(tilt)}) rotateZ(${deg(S.px * -2.2 * (tilt / TILT))}) translateY(${px(s - S.py * 0)})`;
     st.style.perspectiveOrigin = `${50 + S.px * 5 * (tilt / TILT)}% ${15 + S.py * 4 * (tilt / TILT)}%`;
-    ground.style.transform = `translateY(${px(-Math.floor(s / 72) * 72 + 500)}) translateZ(-60px)`; show(ground, tilt > 1 && out < 1);
-    segs.forEach((e, i) => { show(e, e._b > s - 700 && e._a < s + 3400); const f = i === 0 ? lerp(5, 1, ease(span(q, .1, .85))) : i === N - 1 ? lerp(1, 7, ease(out)) : 1; e.style.transform = `translateZ(${i ? i * .4 : 0}px) scaleX(${f.toFixed(3)})`; });
+    ground.style.transform = `translateY(${px(-Math.floor(s / 640) * 640 + 500)}) translateZ(-60px) scale(2)`; show(ground, tilt > 1 && out < 1);
+    segs.forEach((e, i) => { show(e, e._b > s - 700 && e._a < s + 3400); const f = i === N - 1 ? lerp(1, 7, ease(out)) : 1; e.style.transform = `translateZ(${i ? i * .4 : 0}px) scaleX(${f.toFixed(3)})`; });
+    const fold = ease(span(q, .1, .85)), ln = q > .5; if (segs[0]._ln !== ln) { segs[0]._ln = ln; segs[0].classList.toggle('lined', ln); }
+    // the sides of the cloth drop off the edge of the road and sink into the grass
+    wings.forEach((w, i) => { show(w, fold < 1); if (fold < 1) w.style.transform = `rotateY(${deg((i ? 1 : -1) * 90 * fold)})`; });
     const hero = q < 1.02 && s < dw + 900; show(hword, hero); panes.forEach((p, i) => { show(p, q < .8); p.style.transform = `translate3d(${px(S.px * -(14 + i * 7))},${px(S.py * -(10 + i * 5))},0) skewX(-7deg)`; p.style.opacity = (1 - span(q, .1, .7)).toFixed(2); });
     for (let i = 0; i < N; i++) {
       const w = words[i], d = w._d - s, on = q > .6 && d < 1350 && d > -420; show(w, q > .5 && d < 2600 && d > -520); show(discs[i], q > .5 && d < 2600 && d > -900);
