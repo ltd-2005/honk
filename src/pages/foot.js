@@ -1,9 +1,10 @@
 import { goose } from './helpers.js';
 import { PAGES } from '../data/menu.js';
-import { FOOTER_IMAGE } from '../data/images.js';
+import { PHOTOS } from '../data/images.js';
+import { photoFile } from './photo-files.js';
 // The footer: a giant bun covers the screen, gets bitten away, and leaves a pond at night.
 // Page links sit on the ripples around the goose. Paths and sizes are filled in by src/js/foot.js.
-const [file, w, h, alt] = FOOTER_IMAGE;
+const slug = Object.keys(PHOTOS).find(s => PHOTOS[s].kind === 'footer'), { w, h, alt } = PHOTOS[slug], file = photoFile(slug);
 const swan = () => goose({ hat: 'crown', open: true });
 export const foot = () => `<footer class="foot"><div class="foot-st">
   <div class="pond">

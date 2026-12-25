@@ -1,7 +1,7 @@
 // Renders the branded placeholder photos. Replace any file in public/images with a real one of the same name.
 import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync } from 'node:fs';
-import { IMAGES } from '../src/data/images.js';
+import { ORDER, PHOTOS, fileName } from '../src/data/images.js';
 const font = 'data:font/woff2;base64,' + readFileSync('public/fonts/anybody.woff2').toString('base64');
 const body = 'data:font/woff2;base64,' + readFileSync('public/fonts/gabarito.woff2').toString('base64');
 const C = [['#F0371E', '#C92410', '#FFF3DC'], ['#FFB71B', '#F09A00', '#1B100C'], ['#5B2A8C', '#451C70', '#FFF3DC'], ['#1E7A46', '#145C33', '#FFF3DC'], ['#2367E8', '#174EB8', '#FFF3DC'], ['#FF9EC7', '#F67FB1', '#1B100C'], ['#FF7A1F', '#E2620A', '#1B100C'], ['#FFF3DC', '#F1DFBB', '#1B100C']];
@@ -15,10 +15,10 @@ const shapes = [
 mkdirSync('public/images', { recursive: true });
 const br = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const only = process.argv.slice(2).map(Number);
-const jobs = Object.entries(IMAGES).map(([n, v]) => [+n, v]).filter(([n]) => !only.length || only.includes(n));
+const jobs = ORDER.map((s, i) => [i + 1, PHOTOS[s], fileName(s)]).filter(([n, p]) => !p.kind && ( !only.length || only.includes(n)));
 await Promise.all([0, 1, 2, 3].map(async t => {
   const p = await br.newPage();
-  for (const [n, [w, h, where, what]] of jobs.filter((_, i) => i % 4 === t)) {
+  for (const [n, { w, h, alt: what }, file] of jobs.filter((_, i) => i % 4 === t)) {
     const [a, b, f] = C[(n * 3 + (n >> 3)) % C.length], id = String(n).padStart(2, '0'), u = Math.min(w, h) / 100;
     await p.setViewportSize({ width: w, height: h });
     await p.setContent(`<style>@font-face{font-family:D;src:url(${font});font-weight:100 900;font-stretch:50% 150%}@font-face{font-family:B;src:url(${body});font-weight:400 900}
@@ -27,7 +27,7 @@ await Promise.all([0, 1, 2, 3].map(async t => {
       p{position:absolute;left:50%;transform:translateX(-50%);bottom:${u * 9}px;width:${w * .74}px;text-align:center;font:600 ${u * 5}px/1.25 B;text-wrap:balance}</style>
       <svg width="${w}" height="${h}">${shapes[n % 5](w, h, b)}</svg><b>${id}</b><p>${what}</p>`);
     await p.evaluate(() => document.fonts.ready);
-    await p.screenshot({ path: `public/images/img-${id}.jpg`, type: 'jpeg', quality: 84 });
+    await p.screenshot({ path: `public/images/${file}`, type: 'jpeg', quality: 84 });
   }
 }));
 await br.close();

@@ -1,8 +1,8 @@
-// Draws the stand-in for the footer picture (public/images/footer-pond.jpg). Replace that file with a real photo of the same name.
+// Draws the stand-in for the footer picture in public/images. Replace that file with a real photo of the same name.
 import { chromium } from 'playwright-core';
 import { goose, food } from '../src/js/art.js';
-import { FOOTER_IMAGE } from '../src/data/images.js';
-const [file, W, H] = FOOTER_IMAGE; let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+import { PHOTOS, fileName } from '../src/data/images.js';
+const slug = Object.keys(PHOTOS).find(s => PHOTOS[s].kind === 'footer'), { w: W, h: H } = PHOTOS[slug], file = fileName(slug); let s = 9; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
 const stars = Array.from({ length: 170 }, () => `<circle cx="${r() * W}" cy="${r() * H * .5}" r="${.8 + r() * r() * 3.4}" fill="#FFF3DC" opacity="${.35 + r() * .65}"/>`).join('');
 const cloud = (x, y, w, c, o) => `<path fill="${c}" opacity="${o}" d="M${x} ${y}q${w * .1}-34 ${w * .24}-18 ${w * .1}-52 ${w * .28}-26 ${w * .12}-34 ${w * .24} 4 ${w * .16}-20 ${w * .24} 40Z"/>`;
 const ridge = (y, a, n, c) => { let d = `M0 ${H}V${y}`; for (let i = 1; i <= n; i++) { const x = W / n * i; d += `Q${x - W / n / 2} ${y - a * (.3 + r())} ${x} ${y - a * .25 * r()}`; } return `<path fill="${c}" d="${d}V${H}Z"/>`; };
