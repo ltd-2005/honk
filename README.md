@@ -1,0 +1,13 @@
+# honk
+
+Live site: https://ltd-2005.github.io/honk/
+
+A made-up drive-thru chain run by a goose. One main page with ten sections, plus twelve nested pages.
+
+- `npm install`, then `npm run dev` to work on it, `npm run build` to make `dist/`. Every push to `main` builds the site and publishes it to the `gh-pages` branch.
+- Photos: see `IMAGES.md`. The build stops if there are not exactly 50 slots, each used once.
+- `npm run placeholders` redraws all 50 placeholder files and overwrites whatever is in `public/images`. Add numbers to redraw only those: `npm run placeholders -- 7 12`.
+- Words, menu, prices and towns: `src/data/menu.js`, `src/pages/home.js`, `src/pages/inner.js`.
+- Motion: `src/js/home.js` (main page), `src/js/pages.js` (nested pages), `src/js/burger.js` (3D burger), `src/js/liquid.js` (fizz).
+- Type: Anybody for headlines, Gabarito for everything else. Both are open licensed and self-hosted.
+- The order flow is pretend: it keeps the tray in the visitor's own browser and sends nothing.
