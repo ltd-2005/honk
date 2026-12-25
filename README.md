@@ -9,5 +9,6 @@ A made-up drive-thru chain run by a goose. One main page with nine sections, plu
 - `npm run placeholders` redraws all 50 placeholder files and overwrites whatever is in `public/images`. Add numbers to redraw only those: `npm run placeholders -- 7 12`.
 - Words, menu, prices and towns: `src/data/menu.js`, `src/pages/home.js`, `src/pages/inner.js`.
 - Motion: `src/js/home.js` (main page), `src/js/pages.js` (nested pages), `src/js/burger.js` (3D burger), `src/js/liquid.js` (fizz).
+- Footer: `src/pages/foot.js`, `src/css/foot.css` and `src/js/foot.js`. The bun is drawn in code. The pond is one photo, `public/images/footer-pond.jpg`, moved and reflected by a small shader. `node scripts/footer-placeholder.mjs` redraws its stand-in.
 - Type: Anybody for headlines, Gabarito for everything else. Both are open licensed and self-hosted.
 - The order flow is pretend: it keeps the tray in the visitor's own browser and sends nothing.
