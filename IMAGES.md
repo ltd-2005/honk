@@ -57,4 +57,4 @@ Save each photo as a JPEG with the exact file name below and drop it into `publi
 
 # The footer picture
 
-One extra on top of the 50, on every page: `footer-pond.jpg`, 2400 x 1000. The Pondbury drive-thru lit up at dusk on the far bank of a pond. The bottom edge of the photo is the waterline, so leave the water out: the site makes it by reflecting the photo. Prompt: `docs/footer-image-prompt.md`.
+One extra on top of the 50, on every page: `footer-pond.jpg`, 2400 x 1000. The Pondbury drive-thru lit up at dusk on the far bank of a pond. The bottom edge of the photo is the waterline, so leave the water out: the site makes it by reflecting the photo. Prompts for all pictures: `IMAGE-PROMPTS.md`.
