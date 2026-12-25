@@ -2,9 +2,9 @@
 import { renameSync, writeFileSync } from 'node:fs';
 import { BATCHES, ORDER, PHOTOS, fileName, num } from '../src/data/images.js';
 import { PROMPTS } from '../src/data/prompts.js';
-import { DIR, findPhoto } from '../src/pages/photo-files.js';
+import { DIR, photoFiles } from '../src/pages/photo-files.js';
 
-for (const s of ORDER) { const f = findPhoto(s), to = fileName(s).replace(/\.jpg$/, f?.slice(f.lastIndexOf('.')) || ''); if (f && f !== to) { renameSync(`${DIR}/${f}`, `${DIR}/${to}`); console.log(`${f} is now ${to}`); } }
+for (const s of ORDER) for (const f of photoFiles(s)) { const to = fileName(s).replace(/\.jpg$/, f.match(/(-\d{3,4})?\.\w+$/)[0]); if (f !== to) { renameSync(`${DIR}/${f}`, `${DIR}/${to}`); console.log(`${f} is now ${to}`); } }
 
 const list = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`;
 const range = b => { const a = num(b.photos[0]), z = num(b.photos.at(-1)); return a === z ? `photo ${a}` : `photos ${a} ${z === a + 1 ? 'and' : 'to'} ${z}`; };
@@ -36,11 +36,11 @@ ${ORDER.length} pictures in ${BATCHES.length} batches. Photos 1 to ${main.length
 
 1. Copy the whole quoted block under a picture into your image tool. Each block works on its own.
 2. Save the result under the file name in its heading, for example \`${fileName(main[0])}\`.
-3. Send it in the project, or put it in \`public/images/\` in place of the file that is there.
+3. Send it in the project at full size, or run \`npm run photos -- <folder>\` on the folder it is in. That takes the Gemini sparkle out of the corner and makes the sharp, light versions the site uses.
 
 **File names:** each one starts with its number in this file, followed by what it shows. The numbers run from 1 to ${ORDER.length} with no gaps, so it is easy to see which pictures are still missing. The site goes by the words and ignores the number, so \`${fileName(main[0])}\` and \`${main[0]}.jpg\` both work. JPG, PNG, WebP and AVIF all work.
 
-Sizes are the smallest that look sharp. Larger is fine in the same shape. Keep each file under about 600 KB.
+Sizes are the smallest that look sharp. Larger is fine in the same shape, and there is no need to compress anything first.
 
 ## Batches
 
@@ -54,7 +54,7 @@ ${BATCHES.map((b, i) => `| ${i + 1}. ${b.name}${PHOTOS[b.photos[0]].kind === 'su
 
 Most photos are shown whole, in the shape given, with slightly rounded corners added by the site. These are different, and their prompts already allow for it:
 
-- **Photos ${list([num('whole-menu-from-above'), num('motorway-goose-sign-at-night')].sort((a, b) => a - b))}** fill the whole screen. A phone shows only the middle 26% of the width of ${at('whole-menu-from-above')} and the middle 29% of ${at('motorway-goose-sign-at-night')}, and giant words cover the lower left.
+- **Photos ${list([num('whole-menu-from-above'), num('motorway-goose-sign-at-night')].sort((a, b) => a - b))}** fill the whole screen. A phone shows only the middle 26% of the width of ${at('whole-menu-from-above')} and the 29% around the sign in ${at('motorway-goose-sign-at-night')}, and giant words cover the lower left.
 - **Photos ${list([num('the-pondbury-window-at-3-am'), num('kitchen-line-at-full-speed')].sort((a, b) => a - b))}** run the full width and lose a little at the top and bottom on wide screens.
 - **${cap(at(foot))}** shows its full width but only about the lower 60% of its height on wide screens. Phones show the full height and roughly the part from 40% to 90% of the width.
 - **Photos ${num(extra[0])} to ${num(extra.at(-1))}** fill the whole screen behind words and moving objects. A phone shows about the middle 30% of the width, so they are surfaces with no single subject that could be cut in half. A thin veil of the section's colour goes over each one.
@@ -64,7 +64,7 @@ Photos ${list(nums(s => PHOTOS[s].grey))} appear in black and white first, then 
 ## Rules for the edges
 
 - The photo runs off all four sides: no border, frame, mat, rounded corners, drop shadow, letterbox bars or vignette. It must never look like a photo of a printed picture.
-- A prompt cannot remove a mark that the tool itself stamps in a corner. Make the picture again or use another tool, and do not save that file.
+- A prompt cannot remove a mark that the tool itself stamps in a corner. The Gemini sparkle is the exception: \`npm run photos\` takes it out cleanly. For any other mark, make the picture again or use another tool.
 
 ## Rules for people and words
 

@@ -63,7 +63,7 @@ export function reveals(root) {
 // Photos arrive before the scroll does. Nothing here starts until the page's main object is in, so they never slow it down:
 // first whatever is within two screens, then the rest of the page, nearest first, a few at a time, decoded before they count as done.
 const settle = im => new Promise(res => { const done = () => (im.naturalWidth && im.decode ? im.decode().then(res, res) : res()); if (im.complete && im.currentSrc) done(); else { im.addEventListener('load', done, { once: true }); im.addEventListener('error', res, { once: true }); } });
-const bring = im => im._in ||= (() => { im.loading = 'eager'; for (const k of ['srcset', 'src']) if (im.dataset[k]) im[k] = im.dataset[k]; return settle(im).then(() => { im.removeAttribute('data-srcset'); im.removeAttribute('data-src'); }); })();
+const bring = im => im._in ||= (() => { const all = [...im.closest('picture')?.querySelectorAll('source') || [], im]; im.loading = 'eager'; for (const e of all) for (const k of ['srcset', 'src']) if (e.dataset[k]) e[k] = e.dataset[k]; return settle(im).then(() => all.forEach(e => { e.removeAttribute('data-srcset'); e.removeAttribute('data-src'); })); })();
 export function ahead(root) {
   const flat = document.documentElement.classList.contains('nogl'), ims = $$('img[loading=lazy]', root).filter(i => flat || !i.closest('.hfall,.bh-art')); // the still burger is only fetched when 3D is missing
   let live = true; cleans.push(() => { live = false; near.disconnect(); });
