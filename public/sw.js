@@ -3,7 +3,7 @@
 // A photo's address changes with the photo (?v=), so a stored one is always right, and the version it replaces is thrown away.
 // Models, food and textures keep their address: a copy older than a day is still shown, then refreshed in the background.
 // Change the number below after replacing one of those.
-const CACHE = 'honk-3d-1', DAY = 864e5;
+const CACHE = 'honk-3d-2', DAY = 864e5;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('honk-3d-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
