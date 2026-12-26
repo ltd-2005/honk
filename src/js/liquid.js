@@ -1,8 +1,8 @@
 // The filling cup. Rendered layers (back wall, straw, ice, front wall with droplets) sandwich a liquid drawn on canvas,
 // so colour, level and ripples stay live while the plastic, ice and light are photographic. Layer sources: scripts/3d/cup.py.
-import { S, lerp, clamp } from './core.js';
+import { S, lerp, clamp, layer } from './core.js';
 const NAMES = ['back', 'straw', 'shade', 'ice', 'front'], TILT = .122, cache = {};
-const pic = n => cache[n] ||= new Promise(res => { const i = new Image(); i.decoding = 'async'; i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => res(i)); i.onerror = () => { delete cache[n]; res(null); }; i.src = `./models/cup-${n}.webp`; });
+const pic = n => cache[n] ||= layer(`cup-${n}`).catch(() => { delete cache[n]; return null; });
 export const loadCup = () => Promise.all(NAMES.map(pic));
 const hex = c => c.match(/\w\w/g).map(h => parseInt(h, 16)), rgb = (a, o = 1) => `rgba(${a.map(Math.round).join()},${o})`, blend = (a, b, t) => a.map((v, i) => lerp(v, b[i], t)), WHITE = [255, 255, 255], DARK = [20, 6, 12];
 export function liquid(cv, { cx = .5, cy = .5, scale = 1 } = {}) {

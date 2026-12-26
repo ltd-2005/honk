@@ -6,7 +6,7 @@ An original is matched by the words in its name (src/data/images.js); its number
   1. loses the Gemini sparkle, if it has one. The sparkle is white laid over the picture at 30%, always in the same spot,
      so it is subtracted and the real pixels underneath come back. Nothing is cropped, blurred or painted over.
   2. is saved as AVIF, with WebP for older browsers, at its own size, plus a smaller AVIF where it is shown small.
-     Quality goes up until the result measures at least 0.985 (SSIM, 1 is identical) against the original.
+     It gets the lowest quality that still measures at least 0.978 (SSIM, 1 is identical) against the original.
   3. gets a tiny blurred preview in src/data/photo-info.json, which the page shows until the picture is in.
 Needs Pillow 11.3 or newer and numpy.
 """
@@ -18,7 +18,7 @@ from PIL import Image, ImageCms, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT, INFO = ROOT / 'public/images', ROOT / 'src/data/photo-info.json'
-SMALL, GOOD = 800, .985
+SMALL, GOOD = 800, .978
 STAR = np.asarray(Image.open(Path(__file__).with_name('gemini-star.png'))).astype(np.float32) / 255 * .3
 EDGE = 96  # distance from the sparkle to the right and bottom edges, for pictures of about 1 megapixel
 
@@ -63,14 +63,22 @@ def ssim(a, b):
 
 
 def encode(im, kind):
-    ref = grey(im)
-    for q in (76, 82, 86, 90) if kind == 'avif' else (88, 92, 95):
-        b = io.BytesIO()
-        im.save(b, kind, quality=q, **(dict(speed=5, subsampling='4:4:4') if kind == 'avif' else dict(method=5)))
+    """The smallest file that is good enough, found by halving the range of qualities."""
+    ref, best = grey(im), None
+    plain = np.abs(np.diff(ref, axis=1)).mean() < 2.5  # an even sky shows bands before the measure notices, so it never goes low
+    steps = range(76 if plain else 64, 93, 2) if kind == 'avif' else range(88 if plain else 80, 97, 2)
+    lo, hi = 0, len(steps) - 1
+    while lo <= hi:
+        mid, b = (lo + hi) // 2, io.BytesIO()
+        im.save(b, kind, quality=steps[mid], **(dict(speed=5, subsampling='4:4:4') if kind == 'avif' else dict(method=5)))
         score = ssim(ref, grey(Image.open(b)))
+        if score >= GOOD or best is None or best[2] < GOOD and score > best[2]:
+            best = b.getvalue(), steps[mid], score
         if score >= GOOD:
-            break
-    return b.getvalue(), q, score
+            hi = mid - 1
+        else:
+            lo = mid + 1
+    return best
 
 
 def make(job):

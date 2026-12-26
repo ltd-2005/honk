@@ -66,6 +66,9 @@ export function reveals(root) {
       cs.forEach((c, i) => { const [x, y, h] = pos[i], d = Math.hypot(S.mx - x, S.my - y) / (h * .9), t = 900 - 640 * Math.max(0, 1 - d); const v = c._w + (t - c._w) * .16; if (Math.abs(v - c._w) > .6) { c._w = v; el._mv = true; c.style.fontWeight = Math.round(v); } }); });
   });
 }
+// a rendered layer that a canvas draws (the cup, the bun's crust): AVIF, or WebP where the browser can't read that
+const load = src => new Promise((res, rej) => { const i = new Image(); i.decoding = 'async'; i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => res(i)); i.onerror = rej; i.src = src; });
+export const layer = name => load(`./models/${name}.avif`).catch(() => load(`./models/${name}.webp`));
 // Photos arrive before the scroll does. Nothing here starts until the page's main object is in, so they never slow it down:
 // first whatever is within two screens, then the rest of the page, nearest first, a few at a time, decoded before they count as done.
 const settle = im => new Promise(res => { const done = () => (im.naturalWidth && im.decode ? im.decode().then(res, res) : res()); if (im.complete && im.currentSrc) done(); else { im.addEventListener('load', done, { once: true }); im.addEventListener('error', res, { once: true }); } });

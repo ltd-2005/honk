@@ -20,7 +20,7 @@ npm i --no-save sharp meshoptimizer @gltf-transform/core @gltf-transform/functio
 | `cup.py <out> <height> <samples>` | the fizz cup's layers |
 | `crust.py <out> <width> <samples>` | the footer bun's crust and its sesame |
 | `bake.py <out>` | bakes the burger's detail into maps for the live model |
-| `cutouts.mjs <renders>` | PNG renders to `public/food` and `public/models` |
+| `cutouts.mjs <renders>` | PNG renders to `public/food` and `public/models`. Run `npm run avif` afterwards |
 | `pack.mjs <bake>` | baked burger to `<bake>/burger-full.glb`, at full detail |
 | `slim.mjs <burger-full.glb>` | full burger to `public/models/burger.glb` and `burger-lite.glb`: how many faces and how big a map each layer keeps is the table at the top |
 

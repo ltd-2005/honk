@@ -21,7 +21,7 @@ const menu = root => { const rows = $$('.mrow', root); acc(root, '.mrow-h', '.mr
 const bigHonk = (root, ready) => {
   const sec = $('[data-burger]', root), cv = $('canvas', sec), ls = $$('.bh-l li', sec), hs = $$('h1 span', sec), hint = $('.bh-h', sec); let p = 0, B, dirty = true, spin = 0, vel = 0, hold = null, dead = false, c = -2, y0 = 0;
   track(sec, q => { p = q; dirty = true; }, () => B?.resize(S.W, S.H));
-  on(cv, 'pointerdown', e => { hold = e.clientX; }); on(window, 'pointermove', e => { if (hold !== null) { vel = (e.clientX - hold) * .009; hold = e.clientX; spin += vel; dirty = true; } }); on(window, 'pointerup', () => { hold = null; });
+  on($('.bh-cv', sec), 'pointerdown', e => { hold = e.clientX; }); on(window, 'pointermove', e => { if (hold !== null) { vel = (e.clientX - hold) * .009; hold = e.clientX; spin += vel; dirty = true; } }); on(window, 'pointerup', () => { hold = null; });
   loop($('.bh-st', sec), dt => {
     if (hold === null && Math.abs(vel) > .0004) { vel *= Math.exp(-3 * dt); spin += vel; dirty = true; }
     const i = p < .16 ? -1 : p > .93 ? 7 : clamp(Math.floor((p - .16) / .77 * 7), 0, 6); if (i !== c) { c = i; ls.forEach((l, j) => l.classList.toggle('on', j === i)); }
