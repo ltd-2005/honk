@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="goose" viewBox="66 -14 190 190" aria-hidden="true" fill="none" stroke="#1B100C" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+  <g class="legs"><path stroke="#1B100C" stroke-width="16" d="M98 284v28M142 284v28"/><path stroke="#FF8A1F" stroke-width="7" d="M98 284v28M142 284v28"/><path fill="#FF8A1F" d="M84 320l14-14 22 14ZM128 320l14-14 22 14Z"/></g>
+  <path fill="#FFF3DC" d="M94 58C90 26 114 8 140 9C170 10 186 34 181 60C177 82 165 96 165 124C165 152 208 168 213 216C218 264 176 293 122 293C64 293 20 270 14 220C12 200 26 190 40 200C56 210 72 206 83 190C98 168 98 104 94 58Z"/>
+  
+  <path class="wing" fill="#FFF3DC" d="M72 216C96 196 146 204 164 228C154 258 104 270 78 250C66 240 64 224 72 216Z"/><path d="M104 244q14 2 24-6M84 236q8 4 16 0"/>
+  <g class="beak"><path fill="#FF8A1F" d="M170 44C194 36 226 48 242 62C228 72 200 76 168 72C160 62 162 50 170 44Z"/><path stroke-width="5" d="M196 52l7 1"/></g>
+  <circle cx="124" cy="46" r="14" fill="#fff" stroke-width="6"/><g class="pupil"><circle cx="127" cy="47" r="6.5" fill="#1B100C" stroke="none"/><circle cx="129.5" cy="44" r="2" fill="#fff" stroke="none"/></g><circle cx="156" cy="43" r="13" fill="#fff" stroke-width="6"/><g class="pupil"><circle cx="159" cy="44" r="6.5" fill="#1B100C" stroke="none"/><circle cx="161.5" cy="41" r="2" fill="#fff" stroke="none"/></g>
+  <g class="hat" transform="translate(0 -9)"></g></svg>
