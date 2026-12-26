@@ -22,6 +22,9 @@ const backdrops = surfaces.map(s => `${lay(s, `url(".${photo(s).src}")`)};backgr
 // the surface a page opens on is asked for before the styles are read
 const first = k => surfaces.filter(s => PHOTOS[s].opens === k).map(s => { const { src, avif } = photo(s); return `<link rel="preload" as="image" href="${avif || src}" type="image/${avif ? 'avif' : 'webp'}" fetchpriority="high">\n`; }).join('');
 
+// until the page's main object is in, nothing further down may ask for its backdrop: not the later sections, and on the main page not the road behind the hero.
+// It stands in the page itself because the browser starts fetching backdrops before the style sheets have arrived.
+const late = ['main>:not(:first-child)', 'main>:not(:first-child) *', '.ground', '.seg:not(.first)', '.sh-pic'], HOLD = `${late.flatMap(s => ['', '::before'].map(b => `.held ${s}${b}`)).join()}{background-image:none!important}`;
 const links = PAGES.map(([h, n, d, c]) => `<li><a href="${h}.html" data-c="${c}"><span class="mn">${n}</span><span class="md">${d}</span></a></li>`).join('');
 export function renderPage(k) {
   const p = all[k];
@@ -37,8 +40,8 @@ export function renderPage(k) {
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
-${first(k)}<style>html{background:#0C0807}.js .cover{position:fixed;inset:0;z-index:90;background:#0C0807}</style>
-<script>document.documentElement.classList.add('js');(function(){var m=function(q){return matchMedia(q).matches},n=navigator,slow=!!n.connection&&(n.connection.saveData||/2g|3g/.test(n.connection.effectiveType||'')||n.connection.downlink>0&&n.connection.downlink<3),low=window.__low=m('(hover:none),(pointer:coarse)')||m('(max-width:600px)')||(n.hardwareConcurrency||8)<=4||(n.deviceMemory||8)<=4,lite=window.__lite=low||slow;${HERO3D.includes(k) ? `var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href='./models/burger'+(lite?'-lite':'')+'.glb';document.head.appendChild(l);document.documentElement.classList.add('wait3d')` : ''}})()</script>
+${first(k)}<style>html{background:#0C0807}.js .cover{position:fixed;inset:0;z-index:90;background:#0C0807}${HOLD}</style>
+<script>document.documentElement.classList.add('js','held');(function(){var m=function(q){return matchMedia(q).matches},n=navigator,slow=!!n.connection&&(n.connection.saveData||/2g|3g/.test(n.connection.effectiveType||'')||n.connection.downlink>0&&n.connection.downlink<3),low=window.__low=m('(hover:none),(pointer:coarse)')||m('(max-width:600px)')||(n.hardwareConcurrency||8)<=4||(n.deviceMemory||8)<=4,lite=window.__lite=low||slow;${HERO3D.includes(k) ? `var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href='./models/burger'+(lite?'-lite':'')+'.glb';document.head.appendChild(l)` : ''}})()</script>
 <link rel="stylesheet" href="/src/css/base.css">
 <link rel="stylesheet" href="/src/css/home.css">
 <link rel="stylesheet" href="/src/css/pages.css">

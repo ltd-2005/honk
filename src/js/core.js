@@ -73,12 +73,14 @@ export const layer = name => load(`./models/${name}.avif`).catch(() => load(`./m
 // first whatever is within two screens, then the rest of the page, nearest first, a few at a time, decoded before they count as done.
 const settle = im => new Promise(res => { const done = () => (im.naturalWidth && im.decode ? im.decode().then(res, res) : res()); if (im.complete && im.currentSrc) done(); else { im.addEventListener('load', done, { once: true }); im.addEventListener('error', res, { once: true }); } });
 const bring = im => im._in ||= (() => { const all = [...im.closest('picture')?.querySelectorAll('source') || [], im]; im.loading = 'eager'; for (const e of all) for (const k of ['srcset', 'src']) if (e.dataset[k]) e[k] = e.dataset[k]; return settle(im).then(() => all.forEach(e => { e.removeAttribute('data-srcset'); e.removeAttribute('data-src'); })); })();
+// a section's own backdrop takes its turn in the same queue, so the last section's does not hold up the first section's food
+const below = root => $$('main>section:not(:first-child)', root);
+export const later = main => below(main.parentElement).forEach(s => s.classList.add('later'));
 export function ahead(root) {
   const flat = document.documentElement.classList.contains('nogl'), ims = $$('img[loading=lazy]', root).filter(i => flat || !i.closest('.hfall,.bh-art')); // the still burger is only fetched when 3D is missing
   let live = true; cleans.push(() => { live = false; near.disconnect(); });
-  // a section's own backdrop takes its turn in the same queue, so the last section's does not hold up the first section's food
-  const secs = $$('main>section:not(:first-child)', root); secs.forEach(s => s.classList.add('later')); const lay = s => { if (!s.classList.contains('later')) return Promise.resolve(); s.classList.remove('later'); return new Promise(r => setTimeout(r, 500)); }, get = e => e.tagName === 'IMG' ? bring(e) : lay(e);
-  const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.unobserve(e.target); get(e.target); } }), { rootMargin: '200% 200%' });
+  const secs = below(root), lay = s => { if (!s.classList.contains('later')) return Promise.resolve(); s.classList.remove('later'); return new Promise(r => setTimeout(r, 500)); }, get = e => e.tagName === 'IMG' ? bring(e) : lay(e);
+  const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.unobserve(e.target); e.target.fetchPriority = 'high'; get(e.target); } }), { rootMargin: '200% 200%' });
   [...secs, ...ims].forEach(i => near.observe(i)); if (S.saver) return;
   // inside a 3D scene an element's own box says nothing about when it is reached: its section does
   const far = i => { const scene = i.closest('.world,.belt-3d,.tun-w'), r = (scene ? scene.closest('section') : i).getBoundingClientRect(); return scene || i.tagName === 'SECTION' ? Math.max(0, r.top - S.H) : Math.abs(r.top + r.height / 2 - S.H / 2); }, slow = /2g|3g/.test(navigator.connection?.effectiveType || '') ? 1 : 4;
