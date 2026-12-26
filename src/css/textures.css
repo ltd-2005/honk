@@ -22,7 +22,8 @@
 .ord,.pt-c{background-image:var(--picnic);background-size:256px}.map,.tun-c{background-image:var(--pinknic);background-size:256px}
 .rcpt-st{background-image:var(--daisy),var(--grass);background-size:900px,640px}.n-pickle{background-image:linear-gradient(rgba(16,74,41,.4) 0 0),var(--daisy),var(--grass);background-size:auto,900px,640px}
 .lc,.fl-p{background-image:linear-gradient(rgba(16,74,41,.62) 0 0),var(--grass);background-size:auto,640px}
-.seg[data-i="2"]{background-image:none}.seg .floor{position:absolute;inset:0;background:var(--terrazzo) 0 0/720px;will-change:opacity}
+/* the speckled stretch: one opaque picture. At its end a plain sheet of the same purple fades in over the stones, and only then is it drawn */
+.seg[data-i="2"]{background-image:var(--terrazzo);background-size:720px;background-blend-mode:normal}.seg .floor{position:absolute;inset:0;background:var(--bg);opacity:0;visibility:hidden}.seg[data-i="2"]::before{z-index:1}.seg[data-i="2"]::after{z-index:1}
 /* the road widens to plain grape, then the cold glass mists over */
 .pour-st::before{content:"";position:absolute;inset:0;background-color:var(--grape);opacity:0}.pour.live .pour-st::before{opacity:1;animation:mist .9s var(--out)}@keyframes mist{from{opacity:0}}
 .fz-s{background-image:linear-gradient(rgba(255,243,220,.45) 0 0),var(--terrazzo);background-size:auto,720px}.fz-b{background-image:linear-gradient(rgba(255,158,199,.45) 0 0),var(--drops);background-size:auto,600px;background-blend-mode:normal,hard-light}

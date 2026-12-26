@@ -42,7 +42,7 @@ function lane(root, ready) {
     const fold = ease(span(q, .1, .85)), ln = q > .5; if (segs[0]._ln !== ln) { segs[0]._ln = ln; segs[0].classList.toggle('lined', ln); }
     // the sides of the cloth drop off the edge of the road and sink into the grass
     wings.forEach((w, i) => { show(w, fold < 1); if (fold < 1) w.style.transform = `rotateY(${deg((i ? 1 : -1) * 90 * fold)})`; });
-    const fl = (1 - span(out, 0, .2)).toFixed(2); if (floor._o !== fl) floor.style.opacity = floor._o = fl;
+    const fl = span(out, 0, .2).toFixed(2); if (floor._o !== fl) { floor.style.opacity = floor._o = fl; show(floor, fl > 0); }
     const hero = q < 1.02 && s < dw + 900; show(hword, hero); panes.forEach((p, i) => { show(p, q < .8); p.style.transform = `translate3d(${px(S.px * -(14 + i * 7))},${px(S.py * -(10 + i * 5))},0) skewX(-7deg)`; p.style.opacity = (1 - span(q, .1, .7)).toFixed(2); });
     for (let i = 0; i < N; i++) {
       const w = words[i], d = w._d - s, on = q > .6 && d < 1350 && d > -420; show(w, q > .5 && d < 2600 && d > -520); show(discs[i], q > .5 && d < 2600 && d > -900);
@@ -96,7 +96,7 @@ function belt(root) {
     const q = p * (n - .01), f = q % 1, step = Math.floor(q) + ease(span(f, .3, .9)), t = step + drag; cur += (t - cur) * (1 - Math.exp(-9 * dt));
     const now = [cur.toFixed(4), S.px.toFixed(3), S.py.toFixed(3), R].join(); if (now === still) return; still = now;
     w3.forEach(w => { w.style.transform = `translateZ(${px(-R * .9)}) rotateX(${deg(-13 - S.py * 5)}) rotateY(${deg(S.px * 7)})`; }); // the belt and what rides on it, apart for the same reason as the worlds in lane()
-    ls.forEach((l, i) => { l.style.transform = `rotateX(90deg) translateZ(${-(18 - i * 6)}px) rotateZ(${deg(cur * 360 / n)})`; });
+    ls.forEach((l, i) => { l.style.transform = `rotateX(90deg) translateZ(${i * 9 - 18}px) rotateZ(${deg(cur * 360 / n)})`; });
     let best = 0, bc = -2; ps.forEach((pl, i) => { const a = (i - cur) / n * Math.PI * 2, c = Math.cos(a); if (c > bc) { bc = c; best = i; } pl.style.transform = `translate3d(${px(Math.sin(a) * R)},0,${px(c * R)}) rotateY(${deg(Math.sin(a) * 34)}) scale(${(1 + Math.max(0, c - .6) * .5).toFixed(3)})`; });
     if (best !== front) { front = best; ps.forEach((e, i) => e.classList.toggle('front', i === best)); ds.forEach((e, i) => e.classList.toggle('on', i === best)); }
   });

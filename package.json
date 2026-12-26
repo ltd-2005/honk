@@ -10,7 +10,9 @@
     "prompts": "node scripts/image-prompts.mjs",
     "photos": "python3 scripts/photos.py",
     "placeholders": "node scripts/placeholders.mjs",
-    "textures": "node scripts/textures.mjs"
+    "textures": "node scripts/textures.mjs",
+    "avif": "python3 scripts/avif.py",
+    "fonts": "python3 scripts/fonts.py"
   },
   "dependencies": {
     "@fontsource-variable/anybody": "^5.3.1",

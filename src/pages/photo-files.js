@@ -19,8 +19,10 @@ export const photo = slug => {
   if (!f) throw new Error(`Missing picture: ${DIR}/${fileName(slug)}`);
   return { src: url(f.webp || f.plain || f.avif), avif: url(f.avif), small: url(f.small), smallW: f.small?.match(/-(\d+)\.\w+$/)[1], w, h, tiny: i && `data:image/webp;base64,${i.tiny}` };
 };
+// phones with three pixels to a point get the file for two: at arm's length nobody can tell, and it is half the size
+const sharp = s => s.replace(/\(max-width:900px\) (\d+)vw/, (m, w) => `(max-width:900px) and (min-resolution:2.5dppx) ${Math.round(w * 2 / 3)}vw, ${m}`);
 // the picture itself: AVIF where the browser knows it, WebP elsewhere
 export const picture = (slug, attrs) => {
   const p = photo(slug), { alt, small, focus } = PHOTOS[slug];
-  return `<picture>${p.avif ? `<source type="image/avif" srcset="${p.small ? `${p.small} ${p.smallW}w, ${p.avif} ${p.w}w" sizes="${small}` : p.avif}">` : ''}<img src="${p.src}" width="${p.w}" height="${p.h}" alt="${alt}"${focus ? ` style="object-position:${focus} 50%"` : ''} ${attrs}></picture>`;
+  return `<picture>${p.avif ? `<source type="image/avif" srcset="${p.small ? `${p.small} ${p.smallW}w, ${p.avif} ${p.w}w" sizes="${sharp(small)}` : p.avif}">` : ''}<img src="${p.src}" width="${p.w}" height="${p.h}" alt="${alt}"${focus ? ` style="object-position:${focus} 50%"` : ''} ${attrs}></picture>`;
 };

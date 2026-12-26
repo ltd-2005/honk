@@ -23,9 +23,9 @@ export function goose({ hat = 'none', c = '#F0371E', body = CR, open = true, win
   ${eye(124, 46)}${wink ? `<path d="M146 46q10-10 20 0"/>` : eye(156, 43, 13)}
   <g class="hat" transform="translate(0 ${hat === "shades" || hat === "bow" ? 0 : -9})">${HATS[hat](c)}</g>`, 'goose');
 }
-// The food is modelled in 3D and rendered as cut-outs (scripts/3d). Two widths each, in public/food.
+// The food is modelled in 3D and rendered as cut-outs (scripts/3d). Two widths each, in public/food, AVIF first and WebP for older browsers.
 const DISH = { cup: { '#FF9A1F': 'cup-amber', '#3FAE3A': 'cup-lime', '#2367E8': 'cup-blue', '': 'cup-cherry' }, shake: { '#FF9EC7': 'shake-pink', '': 'shake-choc' } }, ROOT = typeof document === 'undefined' ? '/' : './';
-export const food = (name, c, sizes = '130px', load = 'lazy') => { const f = ROOT + 'food/' + (DISH[name] ? DISH[name][c] || DISH[name][''] : name); return `<img class="food" src="${f}-288.webp" srcset="${f}-288.webp 288w, ${f}-880.webp 880w" sizes="${sizes}" width="288" height="288" alt="" loading="${load}" decoding="async">`; };
+export const food = (name, c, sizes = '130px', load = 'lazy') => { const f = ROOT + 'food/' + (DISH[name] ? DISH[name][c] || DISH[name][''] : name); return `<picture class="fp"><source type="image/avif" srcset="${f}-288.avif 288w, ${f}-880.avif 880w" sizes="${sizes}"><img class="food" src="${f}-288.webp" srcset="${f}-288.webp 288w, ${f}-880.webp 880w" sizes="${sizes}" width="288" height="288" alt="" loading="${load}" decoding="async"></picture>`; };
 export const HATLIST = Object.keys(HATS);
 export const icon = {
   arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',

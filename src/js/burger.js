@@ -11,7 +11,7 @@ export const loadBurger = lite => {
   return files[url] ||= load().catch(() => wait(1500).then(load)).catch(() => wait(4000).then(load)).catch(e => { delete files[url]; throw e; });
 };
 // Quality tiers cut the cost of the shadow, never the resolution: [shadow map, redrawn every n-th frame]
-const TIER = [[1024, 4], [1024, 2], [2048, 1]];
+const TIER = [[1024, 5], [1024, 3], [2048, 1]];
 const gpu = R => { try { const g = R.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'), n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)).toLowerCase(); if (/swiftshader|llvmpipe|softpipe|software|basic render/.test(n)) return 0; if (/intel.*\b(hd|uhd)\b|mali-(4|t|g[1-5]\d\b)|adreno\D*[2-5]\d\d\b|powervr|sgx|videocore/.test(n)) return 1; } catch { /* hidden by the browser */ } return 2; };
 const forced = new URLSearchParams(location.search).get('quality'), kept = { get() { try { return +(sessionStorage.getItem('honk-q') ?? 2); } catch { return 2; } }, set(v) { try { sessionStorage.setItem('honk-q', v); } catch { /* private mode */ } } };
 // softboxes in a dim warm room: this is what the glaze, the cheese and the fat reflect
@@ -37,7 +37,7 @@ export async function createBurger(canvas, { low = false, lite = low, weak = fal
   const pack = { value: 1 }, g = new T.Group(), mats = {}, L = []; scene.add(g);
   const src = {}; gltf.scene.traverse(o => { if (o.isMesh) src[o.name] = o; });
   const skin = n => mats[n] ||= (() => {
-    const a = src[n].material, glaze = n === 'crown' || SLICES[n], m = new T[glaze ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial']({ // only the glazed and wet layers pay for a second coat of shine
+    const a = src[n].material, glaze = n === 'crown' || SLICES[n], m = new (glaze ? T.MeshPhysicalMaterial : T.MeshStandardMaterial)({ // only the glazed and wet layers pay for a second coat of shine. Write out T.Name: T[name] puts all of three.js in the bundle
       map: a.map, normalMap: a.normalMap, roughnessMap: a.roughnessMap, aoMap: a.aoMap, vertexColors: n === 'seeds', roughness: a.roughnessMap ? 1 : a.roughness, side: n === 'lettuce' ? T.DoubleSide : T.FrontSide });
     if (n.startsWith('cheese')) { m.color.set('#f09a0c'); m.envMapIntensity = .85; m.roughness = .62; }
     if (n === 'crown') { m.clearcoat = .34; m.clearcoatRoughness = .3; }
@@ -47,10 +47,13 @@ export async function createBurger(canvas, { low = false, lite = low, weak = fal
     m.onBeforeCompile = s => {
       s.uniforms.uPack = pack; s.uniforms.uLeak = { value: LEAK[n] || 0 };
       s.fragmentShader = 'uniform float uPack; uniform float uLeak;\n' + s.fragmentShader
+        // a face turned away from a light gets nothing from it, so its shine and its shadow are not worked out
+        .replace('#include <lights_physical_pars_fragment>', T.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color;\n#ifdef USE_CLEARCOAT\nif ( max( dotNL, dot( geometryClearcoatNormal, directLight.direction ) ) <= 0. ) return;\n#else\nif ( dotNL <= 0. ) return;\n#endif'))
+        .replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace('directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap', 'directLight.color *= ( directLight.visible && receiveShadow && max( dot( geometryNormal, directLight.direction ), dot( normalize( vNormal ), directLight.direction ) * faceDirection ) > 0. ) ? getShadow( directionalShadowMap'))
         // bright faces keep their colour instead of washing out: only the shine may go to white
         .replace('vec3 totalSpecular', 'float mx = max( totalDiffuse.r, max( totalDiffuse.g, totalDiffuse.b ) ); if ( mx > .6 ) totalDiffuse *= ( .6 + .26 * ( 1. - exp( ( .6 - mx ) / .26 ) ) ) / mx;\n\tvec3 totalSpecular')
         // occlusion inside the closed burger fades to each layer's own as the stack opens
-        .replace('#include <aomap_fragment>', T.ShaderChunk.aomap_fragment.replace('texture2D( aoMap, vAoMapUv ).r', 'mix( texture2D( aoMap, vAoMapUv ).b, texture2D( aoMap, vAoMapUv ).r, uPack )')
+        .replace('#include <aomap_fragment>', T.ShaderChunk.aomap_fragment.replace('texture2D( aoMap, vAoMapUv ).r', a.aoMap && a.aoMap === a.roughnessMap ? 'mix( texelRoughness.b, texelRoughness.r, uPack )' : 'mix( texture2D( aoMap, vAoMapUv ).b, texture2D( aoMap, vAoMapUv ).r, uPack )')
           + '\n#if NUM_DIR_LIGHTS > 0\n{ vec3 kd = directionalLights[ 0 ].direction; float back = saturate( dot( - normal, kd ) ) * .8 + saturate( .45 - abs( dot( normal, kd ) ) ) * .6; reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[ 0 ].color * uLeak * back * .32;\n#ifdef USE_AOMAP\nreflectedLight.directDiffuse *= mix( 1., ambientOcclusion, .55 );\n#endif\n}\n#endif');
     };
     return m;
@@ -65,20 +68,35 @@ export async function createBurger(canvas, { low = false, lite = low, weak = fal
   const judge = now => { const d = now - last; last = now; if (d > 200 || forced !== null) return; if ((rest -= d) > 0) return; sum += d; n++; if (sum < 2000) return; const avg = sum / n; sum = n = 0; if (avg < 24 || !tier) return; kept.set(--tier); rest = 3000; if (key.shadow.mapSize.x !== TIER[tier][0]) { key.shadow.mapSize.setScalar(TIER[tier][0]); key.shadow.map?.dispose(); key.shadow.map = null; } api.onTier?.(); };
   // nearest layer first, so whatever it hides is never lit: the closed burger is mostly hidden layers. Same picture, less than half the work.
   const meshes = L.map(([o]) => { const a = []; o.traverse(m => { if (m.isMesh) a.push(m); }); return a; }), eye = new T.Vector3(), rank = L.map((_, i) => i);
-  const order = () => { g.updateMatrixWorld(); eye.copy(cam.position); g.worldToLocal(eye); const far = i => Math.abs(L[i][0].position.y - eye.y); rank.sort((a, b) => far(a) - far(b)).forEach((i, k) => { for (const m of meshes[i]) m.renderOrder = k; }); };
+  const order = () => { g.updateMatrixWorld(); eye.copy(cam.position); g.worldToLocal(eye); const far = i => Math.abs(L[i][0].position.y - eye.y); rank.sort((a, b) => far(a) - far(b)).forEach((i, k) => { for (const m of meshes[i]) m.renderOrder = m.geometry === src.seeds?.geometry ? k - .5 : k; }); }; // sesame before the bun it hides
+
   R.shadowMap.autoUpdate = false;
+  // The canvas covers the burger, not the screen: a window onto the same full-screen view, moved and resized with the burger. Same pixels, half as many to clear and blend.
+  const wide = L.map(([o]) => { o.updateMatrixWorld(true); const b = new T.Box3().setFromObject(o, true); return [Math.max(b.max.x, -b.min.x), b.min.y - o.position.y, b.max.y - o.position.y, Math.max(b.max.z, -b.min.z)]; }), dot = new T.Vector3(), win = [0, 0, 0, 0];
+  const frame = () => {
+    let x0 = 1, y0 = 1, x1 = -1, y1 = -1; const W = api.w, H = api.h, fit = (v, max) => Math.min(max, Math.ceil(v / max * 6) * max / 6);
+    g.updateMatrixWorld(); cam.updateMatrixWorld(); cam.clearViewOffset();
+    L.forEach(([o], i) => { const [rx, lo, hi, rz] = wide[i], r = Math.max(rx, rz); for (let j = 0; j < 16; j++) { const a = (j >> 1) * Math.PI / 4; dot.set(Math.cos(a) * r * 1.09, o.position.y + (j & 1 ? hi : lo), Math.sin(a) * r * 1.09).applyMatrix4(g.matrixWorld).project(cam); x0 = Math.min(x0, dot.x); x1 = Math.max(x1, dot.x); y0 = Math.min(y0, dot.y); y1 = Math.max(y1, dot.y); } });
+    if (x0 >= x1 || y0 >= y1) return false;
+    const l = Math.max(0, (x0 + 1) / 2 * W - 12), r = Math.min(W, (x1 + 1) / 2 * W + 12), t = Math.max(0, (1 - y1) / 2 * H - 12), b = Math.min(H, (1 - y0) / 2 * H + 12), w = Math.round(fit(r - l, W)), h = Math.round(fit(b - t, H));
+    // it grows at once and shrinks only when it is far too big, so the buffer is rarely made anew
+    const big = w > win[2] || h > win[3], small = w * h < win[2] * win[3] * .6; if (big || small) { win[2] = big && !small ? Math.max(w, win[2]) : w; win[3] = big && !small ? Math.max(h, win[3]) : h; R.setSize(win[2], win[3], false); canvas.style.width = win[2] + 'px'; canvas.style.height = win[3] + 'px'; }
+    const at = (a, z, size, max) => Math.round(T.MathUtils.clamp((a + z - size) / 2, 0, max - size) / 4) * 4, x = at(l, r, win[2], W), y = at(t, b, win[3], H);
+    if (x !== win[0] || y !== win[1] || !canvas.style.transform) { win[0] = x; win[1] = y; canvas.style.transform = `translate3d(${x}px,${y}px,0)`; }
+    cam.setViewOffset(W, H, x, y, win[2], win[3]); return true;
+  };
   const api = { get tier() { return tier; }, group: g, cam, R, scene, key, rim, w: 0, h: 0,
-    resize(w, h) { if (w === api.w && h === api.h) return; api.w = w; api.h = h; R.setPixelRatio(Math.min(devicePixelRatio || 1, weak ? 1.5 : 2)); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); },
+    resize(w, h) { if (w === api.w && h === api.h) return; api.w = w; api.h = h; R.setPixelRatio(Math.min(devicePixelRatio || 1, weak ? 1.5 : 2)); win.fill(0); cam.aspect = w / h; cam.updateProjectionMatrix(); },
     // e 0-1: how far apart, squash: bounce
     pose({ e = 0, x = 0, y = 0, z = 0, s = 1, rx = 0, ry = 0, rz = 0, sq = 0 }) { L.forEach(([o, a, b]) => { o.position.y = a + (b - a) * e; }); pack.value = 1 - Math.min(1, e * 2.2); g.position.set(x, y, z); g.scale.set(s * (1 + sq * .5), s * (1 - sq), s * (1 + sq * .5)); g.rotation.set(rx, ry, rz);
       // the light travels with the burger so the shadow map stays tight
       key.target.position.copy(g.position); key.position.set(x - 5, y + 8, z + 4.2); key.target.updateMatrixWorld(); },
-    render() { R.shadowMap.needsUpdate = !(beat++ % TIER[tier][1]) || !key.shadow.map; order(); R.render(scene, cam); judge(performance.now()); },
+    render() { if (!frame()) { if (win[0] !== -1e4) { win[0] = -1e4; canvas.style.transform = 'translate3d(-10000px,0,0)'; } return; } R.shadowMap.needsUpdate = !(beat++ % TIER[tier][1]) || !key.shadow.map; order(); R.render(scene, cam); judge(performance.now()); },
     // half height of the view at z=0, to convert screen fractions into world units
     view() { const h = Math.tan(cam.fov * Math.PI / 360) * cam.position.length(); return [h * cam.aspect, h]; },
     dispose() { Object.values(mats).forEach(m => m.dispose()); env.dispose(); R.dispose(); R.forceContextLoss(); } };
   // compile, upload and draw once here, a step at a time, so the first frame on screen is an ordinary one
   api.resize(w || innerWidth, h || innerHeight); api.pose({ y: 9 }); await R.compileAsync(scene, cam);
   for (const t of new Set(Object.values(mats).flatMap(m => [m.map, m.normalMap, m.aoMap]).filter(Boolean))) { R.initTexture(t); await breathe(); }
-  api.render(); performance.mark('honk:burger'); return api;
+  R.shadowMap.needsUpdate = true; R.render(scene, cam); performance.mark('honk:burger'); return api;
 }

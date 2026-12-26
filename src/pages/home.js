@@ -47,7 +47,7 @@ export const home = {
 
 <section class="belt" id="belt"><div class="belt-st">
   <div class="belt-h"><h2 data-kin>round it goes</h2><p>Six favourites on one belt. Drag it, or keep scrolling and let it come to you.</p></div>
-  <div class="belt-3d"><div class="belt-ring"><i></i><i></i><i></i><i></i></div></div>
+  <div class="belt-3d"><div class="belt-ring"><i></i><i></i><i></i></div></div>
   <div class="belt-3d">${BELT.map(([id, w, gap], i) => `<div class="plate" data-i="${i}"><i></i><div class="dish" style="--dw:${w}%;--gap:${gap}%">${food(byId[id].art, byId[id].c, '(max-width:900px) 48vw, 26vw')}</div></div>`).join('')}</div>
   <div class="belt-d" aria-live="off">${BELT.map(([id]) => `<div><h3>${byId[id].name}</h3><p>${byId[id].d}</p><div class="row"><b>${money(byId[id].price)}</b>${add(id)}</div></div>`).join('')}</div>
 </div></section>

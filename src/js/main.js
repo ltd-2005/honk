@@ -1,7 +1,5 @@
 import { $, $$, S, lenis, reset, reveals, tilts, photos, eyes, tapes, ahead, measure, gsap, clamp } from './core.js';
-import { mountHome } from './home.js';
 import { footer } from './foot.js';
-import { PAGE_MOUNT, common } from './pages.js';
 import { clicks, mountOrder } from './tray.js';
 import { PAGES } from '../data/menu.js';
 import { honk, soundOn, setSound } from './sound.js';
@@ -9,13 +7,15 @@ const doc = document.documentElement, main = $('#main'); if (S.fine) doc.classLi
 history.scrollRestoration = 'manual';
 const file = u => (new URL(u, location.href).pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
 
+// the main page and the other twelve each bring their own script, and only that one is fetched
+const code = page => page === 'index' ? import('./home.js') : import('./pages.js');
 let visit = 0;
-function mount(page) {
+function mount(page, own) {
   const me = ++visit; let open; S.hero = new Promise(r => { open = r; }); // the page's main object is in (or given up on)
   let intro = () => {}; const wait = new Promise(res => {
     reveals(document.body); photos(document.body); tilts(main);
-    if (page === 'index') { intro = mountHome(main, res); mountOrder(main); }
-    else { common(main); const f = PAGE_MOUNT[page]; f?.(main, res); if (page !== 'big-honk') res(); }
+    if (page === 'index') { intro = own.mountHome(main, res); mountOrder(main); }
+    else { own.common(main); const f = own.PAGE_MOUNT[page]; f?.(main, res); if (page !== 'big-honk') res(); }
   });
   // the footer and the photos below wait for the page's main object, for twelve seconds at most
   const hero = Promise.race([wait, new Promise(r => setTimeout(r, 12000))]); hero.then(() => { doc.classList.remove('wait3d'); open(); }); hero.then(() => { if (me === visit) ahead(document.body); });
@@ -30,15 +30,15 @@ async function go(url, push = true) {
   const u = new URL(url, location.href), page = file(u.href), here = document.body.dataset.page;
   if (page === here && push) { menu(false); return jump(u.hash); }
   if (busy) return; if (!theme[page]) { location.href = url; return; } busy = true;
-  const get = fetch(page + '.html').then(r => { if (!r.ok) throw r.status; return r.text(); }), [n, c] = theme[page], ls = $$('i', wipe), b = $('b', wipe);
+  const get = fetch(page + '.html').then(r => { if (!r.ok) throw r.status; return r.text(); }), script = code(page), [n, c] = theme[page], ls = $$('i', wipe), b = $('b', wipe);
   wipe.style.setProperty('--wc', `var(--${c === 'cream' ? 'pink' : c})`); b.textContent = n; b.style.color = ['mustard', 'pink', 'orange', 'cream'].includes(c) ? 'var(--ink)' : ''; wipe.style.visibility = 'visible'; const d = S.reduced ? 0 : .42;
   try {
     await gsap.timeline().set(ls, { transformOrigin: '50% 100%' }).fromTo(ls, { scaleY: 0 }, { scaleY: 1, duration: d, stagger: d / 9, ease: 'power3.inOut' }).fromTo(b, { opacity: 0, fontStretch: '50%' }, { opacity: 1, fontStretch: '78%', duration: d, ease: 'expo.out' }, d * .5);
-    const next = new DOMParser().parseFromString(await get, 'text/html'), m = next.getElementById('main'); if (!m) throw 0;
+    const next = new DOMParser().parseFromString(await get, 'text/html'), own = await script, m = next.getElementById('main'); if (!m) throw 0;
     dispatchEvent(new Event('honk:unmount')); reset(); gsap.globalTimeline.getChildren().forEach(t => { if (t.targets && t.targets().some(x => x instanceof Node && main.contains(x))) t.kill(); });
     main.innerHTML = m.innerHTML; main.dataset.theme = m.dataset.theme; document.body.dataset.page = page; document.title = m.dataset.title;
     if (push) try { history.pushState({ p: page }, '', page === 'index' ? 'index.html' + u.hash : page + '.html'); } catch { /* embedded preview */ }
-    menu(false, true); lenis.start(); lenis.resize(); lenis.scrollTo(0, { immediate: true, force: true }); const intro = await mount(page); if (u.hash) { measure(); jump(u.hash, true); } main.focus({ preventScroll: true });
+    menu(false, true); lenis.start(); lenis.resize(); lenis.scrollTo(0, { immediate: true, force: true }); const intro = await mount(page, own); if (u.hash) { measure(); jump(u.hash, true); } main.focus({ preventScroll: true });
     gsap.timeline({ onComplete: () => { wipe.style.visibility = 'hidden'; } }).to(b, { opacity: 0, duration: d * .5 }).set(ls, { transformOrigin: '50% 0%' }, 0).to(ls, { scaleY: 0, duration: d * 1.2, stagger: d / 9, ease: 'power3.inOut' }, .05); if (!u.hash) intro(); else S.reduced || intro();
   } catch { location.href = url; } finally { busy = false; }
 }
@@ -74,11 +74,11 @@ rail.addEventListener('pointerdown', e => {
 });
 rail.addEventListener('pointermove', e => { if (!grab) return; const t = thumbAt(); lenis.scrollTo(clamp(grab.from + (e.clientY - grab.at) / Math.max(1, t.travel) * t.max, 0, t.max), { immediate: true }); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => rail.addEventListener(n, () => { grab = null; rail.classList.remove('drag'); }));
-const cur = $('.cur'), cb = $('b', cur); if (S.fine) addEventListener('pointermove', e => { cur.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0)`; const t = e.target, l = t.closest?.('.plate,.bh canvas,.g,.pt-hero,.hold'), s = !l ? '' : l.matches('.plate,canvas') ? 'drag' : l.matches('.g') ? 'open' : l.matches('.hold') ? '' : 'pop'; if (cb.textContent !== s) { cb.textContent = s; cur.classList.toggle('lab', !!s); } cur.classList.toggle('on', !!t.closest?.('a,button,input,select,label,.sb')); }, { passive: true });
+const cur = $('.cur'), cb = $('b', cur); if (S.fine) addEventListener('pointermove', e => { cur.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0)`; const t = e.target, l = t.closest?.('.plate,.bh-cv,.g,.pt-hero,.hold'), s = !l ? '' : l.matches('.plate,.bh-cv') ? 'drag' : l.matches('.g') ? 'open' : l.matches('.hold') ? '' : 'pop'; if (cb.textContent !== s) { cb.textContent = s; cur.classList.toggle('lab', !!s); } cur.classList.toggle('on', !!t.closest?.('a,button,input,select,label,.sb')); }, { passive: true });
 
 // ---- first paint
-clicks(); const cover = $('.cover'), t0 = performance.now(), page = document.body.dataset.page;
-Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]).then(async () => { doc.classList.add('fonts'); const intro = await mount(page); const left = Math.max(0, (S.reduced ? 0 : 900) - (performance.now() - t0)); setTimeout(() => { measure(); if (location.hash) jump(location.hash, true); gsap.to(cover, { clipPath: 'inset(0 0 100% 0)', duration: S.reduced ? 0 : .9, ease: 'power4.inOut', startAt: { clipPath: 'inset(0 0 0% 0)' }, onComplete: () => { cover.style.display = 'none'; } }); intro(); doc.classList.add('ready'); }, left); });
+clicks(); const cover = $('.cover'), t0 = performance.now(), page = document.body.dataset.page, first = code(page);
+Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]).then(async () => { doc.classList.add('fonts'); const intro = await first.then(own => mount(page, own)).catch(e => { console.error(e); return () => {}; }); const left = Math.max(0, (S.reduced ? 0 : 900) - (performance.now() - t0)); setTimeout(() => { measure(); if (location.hash) jump(location.hash, true); gsap.to(cover, { clipPath: 'inset(0 0 100% 0)', duration: S.reduced ? 0 : .9, ease: 'power4.inOut', startAt: { clipPath: 'inset(0 0 0% 0)' }, onComplete: () => { cover.style.display = 'none'; } }); intro(); doc.classList.add('ready'); }, left); });
 window.__honk = { S, lenis, go, measure };
 // keeps the 3D and food files for the next visit; ?nosw leaves it out
 if (import.meta.env.PROD && 'serviceWorker' in navigator && window.top === window && !/[?&]nosw/.test(location.search) && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* blocked by the browser */ }); });

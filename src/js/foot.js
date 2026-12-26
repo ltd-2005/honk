@@ -1,6 +1,6 @@
 // The footer. A sesame bun rises over the page, is bitten away in six bites, and leaves a pond at night:
 // one photo of the far bank, moved by a small shader that also makes the water by reflecting it.
-import { $, $$, S, track, loop, on, onClean, quiet, clamp, lerp, span, ease, gsap, lenis } from './core.js';
+import { $, $$, S, track, loop, on, onClean, quiet, clamp, lerp, span, ease, gsap, lenis, layer } from './core.js';
 import { honk } from './sound.js';
 const rnd = s => () => (s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 | 0, ((s ^ s >>> 14) >>> 0) / 4294967296);
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) });
@@ -16,8 +16,7 @@ function plan(W, H) {
 // ---- the bun
 const BITES = [[.86, .3, 1], [.05, .8, 1.02], [.5, .98, .92], [.2, .16, 1], [.98, .92, .95], [.56, .42, 1.05]], AT = [.12, .27, .42, .56, .69, .82], FALL = .93;
 // the crust is a render of a real sculpted bun; its sesame comes separately so the brand can burn in underneath
-const snap = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => res(i)); i.onerror = rej; i.src = src; });
-const loadCrust = () => Promise.all([snap('./models/crust.webp'), snap('./models/crust-seeds.webp').catch(() => null)]).catch(() => [null, null]);
+const loadCrust = () => Promise.all([layer('crust'), layer('crust-seeds').catch(() => null)]).catch(() => [null, null]);
 function drawBun(W, H, dpr, [crust, sesame]) {
   const cv = canvas(W * dpr, H * dpr), c = cv.getContext('2d'), r = rnd(11), m = Math.min(W, H); c.scale(dpr, dpr); c.fillStyle = '#C4741F'; c.fillRect(0, 0, W, H); c.imageSmoothingQuality = 'high';
   const cover = i => { if (!i) return; const k = Math.max(W / i.width, H / i.height); c.drawImage(i, (W - i.width * k) / 2, (H - i.height * k) / 2, i.width * k, i.height * k); };
@@ -43,35 +42,56 @@ function makeBun(cv) {
   // crumbs fly over the bun on a canvas of their own, so a frame of falling crumbs doesn't redraw the bun and its bites
   const over = canvas(1, 1), k = over.getContext('2d'); over.className = 'bun'; over.style.visibility = 'hidden'; over.setAttribute('aria-hidden', 'true'); cv.after(over); let flying = false;
   const c = cv.getContext('2d'), r = rnd(7), teeth = BITES.map(() => Array.from({ length: 15 }, () => .155 + r() * .05)), st = BITES.map(() => ({ a: 0, on: false })), fall = { a: 0 }, jolt = { x: 0, y: 0 };
-  let W = 0, H = 0, dpr = 1, pic = null, pat = null, art = [null, null], bits = [], key = '';
-  const mouth = (i, grow) => { const [x, y, s] = BITES[i], a = st[i].a, R = Math.hypot(W, H) * .285 * s * a + grow, cx = x * W, cy = y * H; c.moveTo(cx + R, cy); c.arc(cx, cy, R, 0, TAU); teeth[i].forEach((t, j) => { const q = (j + i * .4) / teeth[i].length * TAU, rr = (R - grow) * t + grow, px = cx + Math.cos(q) * (R - grow), py = cy + Math.sin(q) * (R - grow); c.moveTo(px + rr, py); c.arc(px, py, rr, 0, TAU); }); };
+  let W = 0, H = 0, dpr = 1, pic = null, pat = null, art = [null, null], bits = [], key = '', at = '', seen = BITES.map(() => 0), box = null;
+  const M = 18, edge = () => Math.max(.62, Math.min(W, H) / 720); // M: the bun is this much bigger than the screen on every side, so a jolt never shows its edge
+  // the outline of one bite, grown by some pixels: a circle of teeth, walked once around, tooth by tooth. (Sixteen whole circles give the same shape and cost several times as much to fill.)
+  const mouth = (i, grow) => {
+    const [x, y, s] = BITES[i], R = Math.hypot(W, H) * .285 * s * st[i].a, O = R + grow, X = x * W, Y = y * H, n = teeth[i].length, step = TAU / n, side = r => Math.acos(clamp((O * O + R * R - r * r) / (2 * O * R), -1, 1)); if (R < 1) return;
+    // where the tooth at angle 0 with radius r gives way to the next one, with radius v, as an angle around the bite
+    const meet = (r, v) => { const dx = Math.cos(step) * R - R, dy = Math.sin(step) * R, d = Math.hypot(dx, dy), k = (d * d + r * r - v * v) / (2 * d), h = r * r - k * k; if (h <= 0) return null; const q = Math.sqrt(h) / d, px = R + dx * k / d + dy * q, py = dy * k / d - dx * q; return Math.hypot(px, py) > O ? [px, py] : null; };
+    let from = null; const w = teeth[i].map(t => R * t + grow), hits = w.map((r, j) => meet(r, w[(j + 1) % n]));
+    for (let j = 0; j < n; j++) {
+      const q = (j + i * .4) * step, r = w[j], cx = X + Math.cos(q) * R, cy = Y + Math.sin(q) * R, d = side(r), last = hits[(j + n - 1) % n], next = hits[j];
+      const turn = (p, b) => { const e = b + q; return [X + Math.cos(e) * p[0] - Math.sin(e) * p[1], Y + Math.sin(e) * p[0] + Math.cos(e) * p[1]]; }, rim = a => [X + Math.cos(q + a) * O, Y + Math.sin(q + a) * O];
+      const a = last ? turn(last, -step) : rim(-d), b = next ? turn(next, 0) : rim(d);
+      if (!from) { c.moveTo(...a); from = a; } else if (!last) { const g = side(w[j - 1]); c.arc(X, Y, O, q - step + g, q - d); }
+      c.arc(cx, cy, r, Math.atan2(a[1] - cy, a[0] - cx), Math.atan2(b[1] - cy, b[0] - cx));
+      if (j === n - 1 && !next) c.arc(X, Y, O, q + d, q + step - side(w[0]));
+    }
+    c.closePath();
+  };
   const cut = grow => { c.beginPath(); st.forEach((s, i) => { if (s.a > .01) mouth(i, grow); }); c.fill(); };
   const spill = i => { const [x, y, s] = BITES[i], R = Math.hypot(W, H) * .285 * s, n = S.low ? 22 : 40; for (let j = 0; j < n; j++) { const q = r() * TAU, v = 160 + r() * 520; bits.push({ x: x * W + Math.cos(q) * R * .8, y: y * H + Math.sin(q) * R * .8, vx: Math.cos(q) * v * .7, vy: Math.sin(q) * v - 260, a: r() * 6, w: (r() - .5) * 12, s: 3 + r() * r() * 15, k: r() < .22 ? 2 : r() < .5 ? 1 : 0 }); } };
   const crumbs = dt => {
     bits = bits.filter(b => (b.vy += 1500 * dt, b.x += b.vx * dt, b.y += b.vy * dt, b.a += b.w * dt, b.y < H + 30));
-    if (!bits.length && !flying) return; k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, over.width, over.height); if (flying !== !!bits.length) { flying = !flying; over.style.visibility = flying ? 'visible' : 'hidden'; }
+    if (!bits.length && !flying) return; k.setTransform(dpr, 0, 0, dpr, 0, 0); if (box) k.clearRect(...box); if (flying !== !!bits.length) { flying = !flying; over.style.visibility = flying ? 'visible' : 'hidden'; }
+    let x0 = W, y0 = H, x1 = 0, y1 = 0; for (const b of bits) { x0 = Math.min(x0, b.x); x1 = Math.max(x1, b.x); y0 = Math.min(y0, b.y); y1 = Math.max(y1, b.y); } box = [x0 - 24, y0 - 24, x1 - x0 + 48, y1 - y0 + 48];
     for (const b of bits) { const q = Math.cos(b.a) * dpr, n = Math.sin(b.a) * dpr; k.setTransform(q, n, -n, q, b.x * dpr, b.y * dpr); k.fillStyle = ['#F2D59B', '#B9691F', '#FFF1CF'][b.k]; k.beginPath(); if (b.k === 2) k.ellipse(0, 0, 11, 6, 0, 0, TAU); else { k.moveTo(-b.s, -b.s * .5); k.lineTo(-b.s * .1, -b.s * .9); k.lineTo(b.s, -b.s * .2); k.lineTo(b.s * .6, b.s * .7); k.lineTo(-b.s * .5, b.s * .8); } k.fill(); }
   };
   return {
     st, fall, ready: () => !!pic,
-    size(w, h) { if (w === W && h === H && pic) return; W = w; H = h; dpr = Math.min(devicePixelRatio || 1, S.weak ? 1 : 1.5); cv.width = over.width = W * dpr; cv.height = over.height = H * dpr; pic = drawBun(W, H, dpr, art); pat = c.createPattern(crumbTile(), 'repeat'); key = ''; },
+    size(w, h) { if (w === W && h === H && pic) return; W = w; H = h; dpr = Math.min(devicePixelRatio || 1, S.weak ? 1 : 1.5); over.width = W * dpr; over.height = H * dpr; cv.width = (W + M * 2) * dpr; cv.height = (H + M * 2) * dpr; cv.style.cssText += `;left:${-M}px;top:${-M}px;width:${W + M * 2}px;height:${H + M * 2}px;transform-origin:50% ${H + M}px`; pic = drawBun(W, H, dpr, art); pat = c.createPattern(crumbTile(), 'repeat'); key = ''; },
     dress(a) { art = a; if (pic) { pic = drawBun(W, H, dpr, art); key = ''; } },
     bite(n, fell) { // n bites taken so far
       st.forEach((s, i) => { const v = i < n; if (s.on === v) return; s.on = v; gsap.to(s, { a: v ? 1 : 0, duration: v ? .4 : .3, ease: v ? 'back.out(1.5)' : 'power2.in', overwrite: true }); if (v) { spill(i); const [x, y] = BITES[i]; gsap.fromTo(jolt, { x: (x - .5) * 34, y: (y - .5) * 34 }, { x: 0, y: 0, duration: .6, ease: 'elastic.out(1,.4)', overwrite: true }); } });
       if (fall.on !== fell) { fall.on = fell; gsap.to(fall, { a: fell ? 1 : 0, duration: fell ? .8 : .45, ease: fell ? 'power2.in' : 'power3.out', overwrite: true }); }
     },
     done: () => fall.a >= 1 && !bits.length,
-    draw(dt, dome) {
-      crumbs(dt); const now = [st.map(s => s.a.toFixed(3)), fall.a.toFixed(3), jolt.x.toFixed(1), jolt.y.toFixed(1), dome.toFixed(1)].join(); if (now === key) return; key = now;
-      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
-      if (fall.a < 1) {
-        c.save(); if (fall.a) { c.translate(0, fall.a * H * 1.1); c.translate(W / 2, H); c.rotate(fall.a * -.1); c.translate(-W / 2, -H); }
-        if (dome > .3) { c.beginPath(); c.moveTo(0, H); c.lineTo(0, dome); c.quadraticCurveTo(W / 2, -dome, W, dome); c.lineTo(W, H); c.clip(); }
-        const any = st.some(s => s.a > .01), z = any ? 1.05 : 1; c.save(); c.translate(W / 2 + jolt.x, H / 2 + jolt.y); c.scale(z, z); c.drawImage(pic, -W / 2, -H / 2, W, H); c.restore();
-        if (dome > .3) { c.beginPath(); c.moveTo(0, dome); c.quadraticCurveTo(W / 2, -dome, W, dome); c.lineWidth = 26; c.strokeStyle = 'rgba(96,40,8,.28)'; c.stroke(); c.lineWidth = 9; c.strokeStyle = 'rgba(255,214,140,.4)'; c.stroke(); }
-        if (any) { const u = Math.max(.62, Math.min(W, H) / 720); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(84,34,6,.3)'; cut(53 * u); c.fillStyle = '#9A5216'; cut(43 * u); c.fillStyle = '#C98A3E'; cut(39 * u); c.fillStyle = pat; cut(36 * u); c.fillStyle = 'rgba(120,64,16,.17)'; cut(20 * u); cut(8 * u); c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; cut(0); c.globalCompositeOperation = 'source-over'; }
-        c.restore();
-      }
+    // half: on a small machine a growing bite is painted on every second frame, the ones when the water rests. The bun itself shakes and falls on all of them.
+    draw(dt, dome, half) {
+      crumbs(dt);
+      // a jolt and the fall move the finished picture; only a growing bite paints, and only where it is
+      const go = fall.a < 1 ? `translate3d(${jolt.x.toFixed(1)}px,${(jolt.y + fall.a * H * 1.1).toFixed(1)}px,0) rotate(${(fall.a * -.1).toFixed(4)}rad)` : ''; if (go !== at) cv.style.transform = at = go;
+      const now = st.map(s => s.a > .01 ? +s.a.toFixed(3) : 0), any = now.some(a => a), k = dome.toFixed(1) + any, all = k !== key; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      if (all) { key = k; x0 = y0 = -M; x1 = W + M; y1 = H + M; } else if (!half) now.forEach((a, i) => { if (a === seen[i]) return; const [x, y, s] = BITES[i], R = Math.hypot(W, H) * .285 * s * Math.max(a, seen[i]) * 1.21 + 56 * edge(); x0 = Math.min(x0, x * W - R); x1 = Math.max(x1, x * W + R); y0 = Math.min(y0, y * H - R); y1 = Math.max(y1, y * H + R); });
+      if (x1 < x0) return; seen = now;
+      x0 = Math.floor(Math.max(-M, x0)); y0 = Math.floor(Math.max(-M, y0)); x1 = Math.ceil(Math.min(W + M, x1)); y1 = Math.ceil(Math.min(H + M, y1));
+      c.setTransform(dpr, 0, 0, dpr, M * dpr, M * dpr); c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip(); c.clearRect(x0, y0, x1 - x0, y1 - y0);
+      if (dome > .3) { c.beginPath(); c.moveTo(0, H); c.lineTo(0, dome); c.quadraticCurveTo(W / 2, -dome, W, dome); c.lineTo(W, H); c.clip(); }
+      const z = any ? 1.05 : 1; c.drawImage(pic, W / 2 * (1 - z), H / 2 * (1 - z), W * z, H * z);
+      if (dome > .3) { c.beginPath(); c.moveTo(0, dome); c.quadraticCurveTo(W / 2, -dome, W, dome); c.lineWidth = 26; c.strokeStyle = 'rgba(96,40,8,.28)'; c.stroke(); c.lineWidth = 9; c.strokeStyle = 'rgba(255,214,140,.4)'; c.stroke(); }
+      if (any) { const u = edge(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(84,34,6,.3)'; cut(53 * u); c.fillStyle = '#9A5216'; cut(43 * u); c.fillStyle = '#C98A3E'; cut(39 * u); c.fillStyle = pat; cut(36 * u); c.fillStyle = 'rgba(120,64,16,.17)'; cut(20 * u); cut(8 * u); c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; cut(0); c.globalCompositeOperation = 'source-over'; }
+      c.restore();
     },
   };
 }
@@ -87,7 +107,8 @@ function drawWord(P, q) {
 }
 
 // ---- the picture that moves
-// Two passes: the far bank is painted once into a texture, then shown above the waterline and looked up again, bent by the waves, below it.
+// Two passes: the far bank is painted once into a texture, then shown above the waterline as it is and looked up again, bent by the waves, below it.
+const COPY = `precision highp float;uniform vec3 s;uniform sampler2D bk;void main(){gl_FragColor=texture2D(bk,gl_FragCoord.xy*s.xy+vec2(0.,s.z));}`;
 const BANK = `precision highp float;
 uniform vec2 R,par,ms;uniform float T,wl,day,fh;uniform sampler2D ph,wd;uniform vec4 pf,wr,Lo,Lc;
 float hs(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
@@ -99,8 +120,8 @@ vec3 scene(vec2 p){
   float cx=(mod(T*.085,1.7)-.35)*R.x;vec2 a=p-vec2(cx,wl-15.);
   if(up<140.){float lamp=exp(-length(a*vec2(.09,.13)))*1.5+exp(-length((a-vec2(5.,0.))*vec2(.022,.05)))*.55+step(0.,a.x)*exp(-a.x*.008)*exp(-abs(a.y-a.x*.02)*(.16-.0002*min(a.x,500.)))*.5;
   c+=vec3(1.,.86,.55)*lamp+vec3(1.,.1,.04)*exp(-length((a+vec2(64.,0.))*vec2(.13,.17)))*1.3;}
-  if(up<270.){float m=ns(vec2(p.x*.0042-T*.05,p.y*.012+T*.02))*.65+ns(vec2(p.x*.011+T*.08,p.y*.03))*.35;
-  c=mix(c,vec3(.78,.5,.62),smoothstep(.38,.85,m)*exp(-up*.022)*.62);}
+  if(up<190.){float m=ns(vec2(p.x*.0042-T*.05,p.y*.012+T*.02))*.65+ns(vec2(p.x*.011+T*.08,p.y*.03))*.35;
+  c=mix(c,vec3(.78,.5,.62),smoothstep(.38,.85,m)*exp(-up*.022)*smoothstep(190.,150.,up)*.62);}
   float o=p.x<Lc.x?Lo.x:p.x<Lc.y?Lo.y:p.x<Lc.z?Lo.z:Lo.w;vec2 w=(p-wr.xy-vec2(0.,o))/wr.zw;
   if(w.x>0.&&w.x<1.&&w.y>0.&&w.y<1.){vec4 t=texture2D(wd,w);float n=p.x>Lc.y&&p.x<Lc.z?1.-.5*step(.93,hs(vec2(floor(T*11.),3.)))*step(.55,fract(T*.13)):1.;
     c=mix(c,t.rgb/max(t.a,.001)*n*(1.+.55*exp(-length(p-ms)*.011)),t.a);}
@@ -110,7 +131,6 @@ const WATER = `precision highp float;
 uniform vec2 R;uniform float T,wl,day,fh,n;uniform sampler2D bk;uniform vec4 rp[8];uniform vec3 gs;
 vec3 bank(vec2 p){return texture2D(bk,vec2(p.x/R.x,1.-p.y*day/fh)).rgb;}
 void main(){vec2 p=vec2(gl_FragCoord.x,R.y*day-gl_FragCoord.y)/day;vec3 c;
-  if(p.y<wl)c=bank(p);else{
     float dy=p.y-wl,d=dy/(R.y-wl),z=1./(d+.25),hl=0.;
     float a=sin(z*8.+p.x*.004+T*1.2)+.6*sin(z*15.-p.x*.011+T*1.9)+.4*sin(p.x*.021+z*22.-T*1.5);
     vec2 o=vec2(a*(1.5+9.*d),a*(1.5+13.*d));
@@ -119,20 +139,20 @@ void main(){vec2 p=vec2(gl_FragCoord.x,R.y*day-gl_FragCoord.y)/day;vec3 c;
     c=bank(vec2(p.x+o.x,clamp(wl-dy*min(1.,wl/(R.y-wl))*.92+o.y,1.,wl-1.)));
     c=mix(c*vec3(.66,.5,.7),vec3(.062,.026,.115),.22+.55*smoothstep(0.,.75,d));
     c+=vec3(1.,.56,.36)*max(0.,hl)*.2+vec3(.5,.28,.55)*smoothstep(1.15,1.9,a)*.09*(1.-d);
-    c*=.55+.45*smoothstep(0.,9.,dy);}
+    c*=.55+.45*smoothstep(0.,9.,dy);
   gl_FragColor=vec4(c,1.);}`;
 function makePond(cv, img) {
   const gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) return null;
-  let A, B, fb, tex = [], q = 1, P = null, W = null, dead = false, bank = 0, turn = 0, seen = null;
+  let A, B, C, fb, tex = [], q = 1, P = null, W = null, dead = false, bank = 0, turn = 0, seen = null;
   const mk = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([40, 16, 70, 255])); return t; };
   const program = (frag, names) => {
     const pr = gl.createProgram(), U = { pr }; for (const [t, s] of [[gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'], [gl.FRAGMENT_SHADER, frag]]) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); gl.attachShader(pr, sh); }
     gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; for (const n of names) U[n] = gl.getUniformLocation(pr, n); return U;
   };
   const setup = () => {
-    A = program(BANK, ['R', 'par', 'ms', 'T', 'wl', 'day', 'fh', 'ph', 'wd', 'pf', 'wr', 'Lo', 'Lc']); B = program(WATER, ['R', 'T', 'wl', 'day', 'fh', 'n', 'bk', 'rp', 'gs']); if (!A || !B) return false;
+    A = program(BANK, ['R', 'par', 'ms', 'T', 'wl', 'day', 'fh', 'ph', 'wd', 'pf', 'wr', 'Lo', 'Lc']); B = program(WATER, ['R', 'T', 'wl', 'day', 'fh', 'n', 'bk', 'rp', 'gs']); C = program(COPY, ['s', 'bk']); if (!A || !B || !C) return false;
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    tex = [mk(), mk(), mk()]; fb = gl.createFramebuffer(); tex.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.useProgram(A.pr); gl.uniform1i(A.ph, 0); gl.uniform1i(A.wd, 1); gl.useProgram(B.pr); gl.uniform1i(B.bk, 2); return true;
+    tex = [mk(), mk(), mk()]; fb = gl.createFramebuffer(); tex.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.useProgram(A.pr); gl.uniform1i(A.ph, 0); gl.uniform1i(A.wd, 1); gl.useProgram(B.pr); gl.uniform1i(B.bk, 2); gl.useProgram(C.pr); gl.uniform1i(C.bk, 2); return true;
   };
   if (!setup()) return null;
   const put = (i, src, pre) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[i]); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pre); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); };
@@ -151,7 +171,9 @@ function makePond(cv, img) {
       gl.uniform2f(U.R, P.W, P.H); gl.uniform1f(U.fh, bank); gl.uniform1f(U.day, q); gl.uniform1f(U.T, time % 900); gl.uniform1f(U.wl, P.wl); gl.uniform4f(U.pf, ox / (iw * s), oy / (ih * s), 1 / (iw * s), 1 / (ih * s)); gl.uniform2f(U.par, S.px * 14, -Math.abs(S.py) * 5); gl.uniform2f(U.ms, o.mx, o.my);
       gl.uniform4f(U.wr, W.x - S.px * 5, W.y, W.w, W.h); gl.uniform4f(U.Lc, ...W.cuts.map(c => c - S.px * 5)); gl.uniform4f(U.Lo, ...o.up.map(v => (1 - v) * W.h * 1.05)); gl.drawArrays(gl.TRIANGLES, 0, 3); }
       let n = 0; for (let i = 0; i < 32; i += 4) if (o.rip[i + 3] > 0) { for (let j = 0; j < 4; j++) live[n * 4 + j] = o.rip[i + j]; n++; }
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.useProgram(B.pr); gl.uniform2f(B.R, P.W, P.H); gl.uniform1f(B.fh, bank); gl.uniform1f(B.day, q); gl.uniform1f(B.T, time % 900); gl.uniform1f(B.wl, P.wl); gl.uniform1f(B.n, n); gl.uniform4fv(B.rp, live); gl.uniform3f(B.gs, o.gx, P.gy, o.gs); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.useProgram(B.pr); gl.uniform2f(B.R, P.W, P.H); gl.uniform1f(B.fh, bank); gl.uniform1f(B.day, q); gl.uniform1f(B.T, time % 900); gl.uniform1f(B.wl, P.wl); gl.uniform1f(B.n, n); gl.uniform4fv(B.rp, live); gl.uniform3f(B.gs, o.gx, P.gy, o.gs);
+      const line = Math.ceil((P.H - P.wl) * q - .5); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, cv.width, line); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.useProgram(C.pr); gl.uniform3f(C.s, 1 / (P.W * q), 1 / bank, 1 - P.H * q / bank); gl.scissor(0, line, cv.width, cv.height - line); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST);
     },
   };
   img.addEventListener('load', photo);
@@ -214,15 +236,16 @@ export function footer(hero) {
   on(pond, 'pointermove', e => { const top = st.getBoundingClientRect().top; mx = e.clientX; my = e.clientY - top; const d = Math.hypot(mx - lastX, my - lastY); if (my > P.wl && d > 34 && performance.now() - sent > 90) { sent = performance.now(); lastX = mx; lastY = my; drop(mx, my, Math.min(.75, .25 + d * .004)); } }, { passive: true });
   on(pond, 'click', e => { if (e.target.closest('a')) return; const top = st.getBoundingClientRect().top, py = e.clientY - top; honk(1.05); drop(e.clientX, Math.max(P.wl + 4, py), 1.5); if (S.reduced) return; gz.classList.add('hk'); clearTimeout(gz._t); gz._t = setTimeout(() => gz.classList.remove('hk'), 420); gsap.fromTo(hop, { y: 0 }, { y: 1, duration: .3, yoyo: true, repeat: 1, ease: 'power2.out', overwrite: true, onComplete: () => drop(P.gx, P.gy, 1.3) }); });
 
+  // through the holes of a shaking bun the water moves on every second frame
   const hop = { y: 0 }; let skip = S.calm ? 2 : 1, beat = 0;
   loop(st, (dt, time) => {
     if (!born) return; const H = S.H, v = S.reduced ? 9 : y / H, { bun, pond: water } = parts;
-    const n = AT.filter(a => v >= a).length; if (!S.reduced) { bun.bite(n, v >= FALL); bun.draw(dt, v < 0 ? Math.min(H * .108, H * .125 * -v) : 0); }
+    const n = AT.filter(a => v >= a).length; if (!S.reduced) { bun.bite(n, v >= FALL); bun.draw(dt, v < 0 ? Math.min(H * .108, H * .125 * -v) : 0, (S.low || S.calm) && !(beat % 2)); }
     const gone = S.reduced || bun.done(), open = S.reduced || n > 0 || bun.st.some(s => s.a > .001);
     if (shut !== gone) { shut = gone; bunCv.style.visibility = gone ? 'hidden' : 'visible'; } if (pond._on !== open) { pond._on = open; pond.classList.toggle('on', open); } if (!open) return;
     for (let i = 2; i < 32; i += 4) { rip[i] += dt; if (rip[i] > 4) rip[i + 1] = 0; }
     const a = span(v, .9, 1.5), up = [0, 1, 2, 3].map(i => { const t = span(a, i * .13, i * .13 + .6); return 1 - Math.pow(1 - t, 3); }), b = span(v, 1.12, 1.85), bob = S.reduced ? 0 : Math.sin(time * 1.5) * P.gh * .012, gx = P.gx + S.px * (P.tall ? 6 : 20);
-    if (!(beat++ % skip)) water.draw(S.reduced ? 3 : time, { up, rip, gx, gs: 1, mx, my }, a > 0 && a < 1 ? 1 : 2);
+    if (!(beat++ % (gone ? skip : Math.max(skip, 2)))) water.draw(S.reduced ? 3 : time, { up, rip, gx, gs: 1, mx, my }, a > 0 && a < 1 ? 1 : 2);
     gz.style.transform = `translate3d(${(gx - P.gh * .3).toFixed(1)}px,${(P.gy - P.gh * .827 + bob - hop.y * P.gh * .16).toFixed(1)}px,0)`;
     say.style.transform = `translate3d(${(gx + P.gh * (P.tall ? .36 : .4)).toFixed(1)}px,${(P.gy - P.gh * (P.tall ? .72 : .6) + bob).toFixed(1)}px,0)`; const so = span(v, 1, 1.12); if (say._o !== so) { say._o = so; say.style.opacity = so; }
     const m = b.toFixed(4); if (m !== shown) {
