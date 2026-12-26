@@ -1,4 +1,4 @@
-import { $, $$, S, lenis, reset, reveals, tilts, photos, eyes, tapes, ahead, measure, gsap, clamp } from './core.js';
+import { $, $$, S, lenis, reset, reveals, tilts, photos, eyes, tapes, ahead, later, measure, gsap, clamp } from './core.js';
 import { footer } from './foot.js';
 import { clicks, mountOrder } from './tray.js';
 import { PAGES } from '../data/menu.js';
@@ -10,6 +10,8 @@ const file = u => (new URL(u, location.href).pathname.split('/').pop() || 'index
 // the main page and the other twelve each bring their own script, and only that one is fetched
 const code = page => page === 'index' ? import('./home.js') : import('./pages.js');
 let visit = 0;
+// what the first screen doesn't show is held back until its main object is in, or until the visitor starts to scroll
+const free = () => doc.classList.remove('held'), moved = new Promise(r => addEventListener('scroll', () => { free(); r(); }, { once: true, passive: true, capture: true }));
 function mount(page, own) {
   const me = ++visit; let open; S.hero = new Promise(r => { open = r; }); // the page's main object is in (or given up on)
   let intro = () => {}; const wait = new Promise(res => {
@@ -18,7 +20,7 @@ function mount(page, own) {
     else { own.common(main); const f = own.PAGE_MOUNT[page]; f?.(main, res); if (page !== 'big-honk') res(); }
   });
   // the footer and the photos below wait for the page's main object, for twelve seconds at most
-  const hero = Promise.race([wait, new Promise(r => setTimeout(r, 12000))]); hero.then(() => { doc.classList.remove('wait3d'); open(); }); hero.then(() => { if (me === visit) ahead(document.body); });
+  later(main); const hero = Promise.race([wait, new Promise(r => setTimeout(r, 12000))]); hero.then(() => { free(); open(); }); Promise.race([hero, moved]).then(() => { if (me === visit) ahead(document.body); });
   eyes(document.body); tapes(main); footer(hero); measure();
   return Promise.race([wait, new Promise(r => setTimeout(r, 3200))]).then(() => intro);
 }

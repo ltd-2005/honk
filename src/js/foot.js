@@ -13,36 +13,40 @@ function plan(W, H) {
   return { W, H, tall, u, per: 3, wl: H * .47, gx: W * .665, gy: H * .588, gh: H * .29, r0: H * .118, dr: H * .087, k: Math.max(2.6, W / H * 1.72), f0: 27 * u, f1: 48 * u, word: [W * .035, W * .585, H * .25], pad: Math.max(26, W * .035) };
 }
 
+// a long job written in steps: all of them at once, or one a frame (see build)
+const all = steps => { for (;;) { const { done, value } = steps.next(); if (done) return value; } };
+
 // ---- the bun
 const BITES = [[.86, .3, 1], [.05, .8, 1.02], [.5, .98, .92], [.2, .16, 1], [.98, .92, .95], [.56, .42, 1.05]], AT = [.12, .27, .42, .56, .69, .82], FALL = .93;
 // the crust is a render of a real sculpted bun; its sesame comes separately so the brand can burn in underneath
 const loadCrust = () => Promise.all([layer('crust'), layer('crust-seeds').catch(() => null)]).catch(() => [null, null]);
-function drawBun(W, H, dpr, [crust, sesame]) {
+function* drawBun(W, H, dpr, [crust, sesame]) {
   const cv = canvas(W * dpr, H * dpr), c = cv.getContext('2d'), r = rnd(11), m = Math.min(W, H); c.scale(dpr, dpr); c.fillStyle = '#C4741F'; c.fillRect(0, 0, W, H); c.imageSmoothingQuality = 'high';
   const cover = i => { if (!i) return; const k = Math.max(W / i.width, H / i.height); c.drawImage(i, (W - i.width * k) / 2, (H - i.height * k) / 2, i.width * k, i.height * k); };
-  cover(crust);
+  cover(crust); yield;
   // words branded into the crust, worn away in places
   const tall = W < H, t = canvas(W * dpr, H * dpr), k = t.getContext('2d'); k.scale(dpr, dpr); k.fillStyle = '#4A1C05'; k.textAlign = 'center'; k.textBaseline = 'middle';
   let fs = tall ? H * .22 : H * .46; const lines = tall ? ['last', 'bite?'] : ['last bite?']; k.font = `900 condensed ${fs}px ${FACE}`; fs *= Math.min(1.25, W * .86 / Math.max(...lines.map(l => k.measureText(l).width))); k.font = `900 condensed ${fs}px ${FACE}`; k.translate(W * .5, H * .54); k.rotate(-.045); lines.forEach((l, i) => k.fillText(l, 0, (i - (lines.length - 1) / 2) * fs * .84)); k.setTransform(dpr, 0, 0, dpr, 0, 0);
   k.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 520; i++) { k.globalAlpha = .1 + r() * .4; k.beginPath(); k.ellipse(r() * W, r() * H, 1 + r() * m * .016, 1 + r() * m * .007, r() * 3, 0, TAU); k.fill(); }
+  yield;
   c.globalCompositeOperation = 'multiply'; c.globalAlpha = .74; c.drawImage(t, 0, 0, W, H); c.globalAlpha = 1;
-  c.globalCompositeOperation = 'source-over'; cover(sesame);
+  c.globalCompositeOperation = 'source-over'; yield; cover(sesame);
   return cv;
 }
-// soft bread: thousands of small pores, each with a lit lower lip, on a base that varies from cream to gold
-function crumbTile() {
+// soft bread: thousands of small pores, each with a lit lower lip, on a base that varies from cream to gold. It pauses now and then, so the page never freezes for it.
+async function crumbTile(rest) {
   const N = 384, t = canvas(N, N), c = t.getContext('2d'), r = rnd(5), dot = (x, y, a, b, q, f) => { for (const [dx, dy] of [[0, 0], [N, 0], [0, N], [-N, 0], [0, -N]]) { c.fillStyle = f; c.beginPath(); c.ellipse(x + dx, y + dy, a, b, q, 0, TAU); c.fill(); } };
   c.fillStyle = '#EFD29A'; c.fillRect(0, 0, N, N);
   for (let i = 0; i < 260; i++) dot(r() * N, r() * N, 8 + r() * 26, 6 + r() * 16, r() * 3, i % 2 ? 'rgba(250,232,190,.16)' : 'rgba(205,150,80,.1)');
-  for (let i = 0; i < 2600; i++) { const x = r() * N, y = r() * N, s = .5 + r() ** 5 * 8, k = .55 + r() * .4, a = r() * 3; dot(x + s * .16, y + s * .3, s * 1.16, s * k * 1.16, a, 'rgba(255,246,218,.6)'); dot(x, y, s, s * k, a, `rgba(${176 + r() * 30 | 0},${116 + r() * 30 | 0},52,${(.28 + r() * .34).toFixed(2)})`); if (s > 2.4) dot(x - s * .1, y - s * .18, s * .66, s * k * .6, a, 'rgba(120,66,20,.4)'); }
+  for (let i = 0; i < 2600; i++) { if (i % 370 === 0) await rest(); const x = r() * N, y = r() * N, s = .5 + r() ** 5 * 8, k = .55 + r() * .4, a = r() * 3; dot(x + s * .16, y + s * .3, s * 1.16, s * k * 1.16, a, 'rgba(255,246,218,.6)'); dot(x, y, s, s * k, a, `rgba(${176 + r() * 30 | 0},${116 + r() * 30 | 0},52,${(.28 + r() * .34).toFixed(2)})`); if (s > 2.4) dot(x - s * .1, y - s * .18, s * .66, s * k * .6, a, 'rgba(120,66,20,.4)'); }
   return t;
 }
 
-function makeBun(cv) {
+function makeBun(cv, crumb) {
   // crumbs fly over the bun on a canvas of their own, so a frame of falling crumbs doesn't redraw the bun and its bites
   const over = canvas(1, 1), k = over.getContext('2d'); over.className = 'bun'; over.style.visibility = 'hidden'; over.setAttribute('aria-hidden', 'true'); cv.after(over); let flying = false;
   const c = cv.getContext('2d'), r = rnd(7), teeth = BITES.map(() => Array.from({ length: 15 }, () => .155 + r() * .05)), st = BITES.map(() => ({ a: 0, on: false })), fall = { a: 0 }, jolt = { x: 0, y: 0 };
-  let W = 0, H = 0, dpr = 1, pic = null, pat = null, art = [null, null], bits = [], key = '', at = '', seen = BITES.map(() => 0), box = null;
+  let W = 0, H = 0, dpr = 1, pic = null, pat = c.createPattern(crumb, 'repeat'), art = [null, null], bits = [], key = '', at = '', seen = BITES.map(() => 0), box = null;
   const M = 18, edge = () => Math.max(.62, Math.min(W, H) / 720); // M: the bun is this much bigger than the screen on every side, so a jolt never shows its edge
   // the outline of one bite, grown by some pixels: a circle of teeth, walked once around, tooth by tooth. (Sixteen whole circles give the same shape and cost several times as much to fill.)
   const mouth = (i, grow) => {
@@ -70,8 +74,8 @@ function makeBun(cv) {
   };
   return {
     st, fall, ready: () => !!pic,
-    size(w, h) { if (w === W && h === H && pic) return; W = w; H = h; dpr = Math.min(devicePixelRatio || 1, S.weak ? 1 : 1.5); over.width = W * dpr; over.height = H * dpr; cv.width = (W + M * 2) * dpr; cv.height = (H + M * 2) * dpr; cv.style.cssText += `;left:${-M}px;top:${-M}px;width:${W + M * 2}px;height:${H + M * 2}px;transform-origin:50% ${H + M}px`; pic = drawBun(W, H, dpr, art); pat = c.createPattern(crumbTile(), 'repeat'); key = ''; },
-    dress(a) { art = a; if (pic) { pic = drawBun(W, H, dpr, art); key = ''; } },
+    *size(w, h) { if (w === W && h === H && pic) return; W = w; H = h; dpr = Math.min(devicePixelRatio || 1, S.weak ? 1 : 1.5); over.width = W * dpr; over.height = H * dpr; cv.width = (W + M * 2) * dpr; cv.height = (H + M * 2) * dpr; cv.style.cssText += `;left:${-M}px;top:${-M}px;width:${W + M * 2}px;height:${H + M * 2}px;transform-origin:50% ${H + M}px`; pic = yield* drawBun(W, H, dpr, art); key = ''; },
+    dress(a) { if (a === art) return; art = a; if (pic) { pic = all(drawBun(W, H, dpr, art)); key = ''; } },
     bite(n, fell) { // n bites taken so far
       st.forEach((s, i) => { const v = i < n; if (s.on === v) return; s.on = v; gsap.to(s, { a: v ? 1 : 0, duration: v ? .4 : .3, ease: v ? 'back.out(1.5)' : 'power2.in', overwrite: true }); if (v) { spill(i); const [x, y] = BITES[i]; gsap.fromTo(jolt, { x: (x - .5) * 34, y: (y - .5) * 34 }, { x: 0, y: 0, duration: .6, ease: 'elastic.out(1,.4)', overwrite: true }); } });
       if (fall.on !== fell) { fall.on = fell; gsap.to(fall, { a: fell ? 1 : 0, duration: fell ? .8 : .45, ease: fell ? 'power2.in' : 'power3.out', overwrite: true }); }
@@ -143,7 +147,7 @@ void main(){vec2 p=vec2(gl_FragCoord.x,R.y*day-gl_FragCoord.y)/day;vec3 c;
   gl_FragColor=vec4(c,1.);}`;
 function makePond(cv, img) {
   const gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); if (!gl) return null;
-  let A, B, C, fb, tex = [], q = 1, P = null, W = null, dead = false, bank = 0, turn = 0, seen = null;
+  let A, B, C, fb, tex = [], q = 1, P = null, W = null, dead = false, bank = 0, turn = 0, seen = null, up = false;
   const mk = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([40, 16, 70, 255])); return t; };
   const program = (frag, names) => {
     const pr = gl.createProgram(), U = { pr }; for (const [t, s] of [[gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'], [gl.FRAGMENT_SHADER, frag]]) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); gl.attachShader(pr, sh); }
@@ -151,14 +155,14 @@ function makePond(cv, img) {
   };
   const setup = () => {
     A = program(BANK, ['R', 'par', 'ms', 'T', 'wl', 'day', 'fh', 'ph', 'wd', 'pf', 'wr', 'Lo', 'Lc']); B = program(WATER, ['R', 'T', 'wl', 'day', 'fh', 'n', 'bk', 'rp', 'gs']); C = program(COPY, ['s', 'bk']); if (!A || !B || !C) return false;
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); up = false; gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     tex = [mk(), mk(), mk()]; fb = gl.createFramebuffer(); tex.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.useProgram(A.pr); gl.uniform1i(A.ph, 0); gl.uniform1i(A.wd, 1); gl.useProgram(B.pr); gl.uniform1i(B.bk, 2); gl.useProgram(C.pr); gl.uniform1i(C.bk, 2); return true;
   };
   if (!setup()) return null;
   const put = (i, src, pre) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[i]); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pre); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); };
   // unpacked away from the page's own thread, then drawn once out of sight: no hitch when the bun opens
-  let bmp = null, from = ''; const show = b => { put(0, b, false); if (seen) { turn = 0; api.draw(...seen); } };
-  const photo = () => { if (!img.naturalWidth || dead) return; const u = img.currentSrc || img.src; if (from === u) { if (bmp) show(bmp); return; } from = u; fetch(u).then(r => r.blob()).then(b => createImageBitmap(b)).catch(() => img).then(b => { bmp = b; if (!dead) show(b); }); };
+  let bmp = null, from = ''; const show = b => { if (!up) put(0, b, false); up = true; if (seen) { turn = 0; api.draw(...seen); } };
+  const photo = () => { if (!img.naturalWidth || dead) return; const u = img.currentSrc || img.src; if (from === u) { if (bmp) show(bmp); return; } from = u; up = false; fetch(u).then(r => r.blob()).then(b => createImageBitmap(b)).catch(() => img).then(b => { bmp = b; if (!dead) show(b); }); };
   const fit = () => { cv.width = Math.round(P.W * q); cv.height = Math.round(P.H * q); bank = Math.ceil(P.wl * q); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tex[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.width, bank, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex[2], 0); turn = 0; };
   const live = new Float32Array(32);
   const api = {
@@ -184,7 +188,9 @@ function makePond(cv, img) {
 function stillPond(cv, img) { let P, W; const c = cv.getContext('2d'); const paint = () => { if (!P || !c) return; const { W: w, H: h, wl } = P; cv.width = w; cv.height = h; if (img.naturalWidth) { const s = Math.max(w / img.naturalWidth, wl / img.naturalHeight); c.drawImage(img, (w - img.naturalWidth * s) * (P.tall ? .8 : .5), wl - img.naturalHeight * s, img.naturalWidth * s, img.naturalHeight * s); } c.fillStyle = '#0C0807'; c.fillRect(0, wl, w, h); c.drawImage(W.cv, W.x, W.y, W.w, W.h); c.fillStyle = '#0C0807'; c.fillRect(0, wl, w, h); c.save(); c.globalAlpha = .4; c.beginPath(); c.rect(0, wl, w, h); c.clip(); c.translate(0, wl * 2); c.scale(1, -1); c.drawImage(cv, 0, 0, w, wl, 0, 0, w, wl); c.restore(); }; img.addEventListener('load', paint); return { still: true, ok: () => true, size(p, w) { P = p; W = w; paint(); }, draw() {} }; }
 
 // ---- putting it together. Built once: the footer survives page changes, only its listeners are renewed.
-let parts = null;
+let parts = null, making = null, hurry = false;
+// between two steps of the building the browser gets to draw a frame, or just to breathe when the visitor is nearly here
+const rest = () => new Promise(r => { if (hurry) return setTimeout(r); const t = setTimeout(r, 120); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r); }); });
 export function footer(hero) {
   const root = $('.foot'), st = $('.foot-st', root), pond = $('.pond', root), bunCv = $('.bun', root), img = $('.pond-ph', root), sky = $('.pond-sky', root), svg = $('.pond-t', root), gz = $('.pond-g', root), say = $('.pond-say', root), sayP = $('p', say);
   const NS = 'http://www.w3.org/2000/svg', links = parts?.links || $$('a', svg); let P = plan(S.W, S.H), y = -1, sized = '', born = false;
@@ -192,19 +198,20 @@ export function footer(hero) {
   const drop = (x, py, s) => { const i = ri++ % 8 * 4; rip[i] = x; rip[i + 1] = py; rip[i + 2] = 0; rip[i + 3] = s; };
   const home = sayP.dataset.home ||= sayP.innerHTML;
 
-  const rings = () => {
+  const rings = function* () {
     // one group per ripple, links shared out in page order
     const n = Math.ceil(links.length / P.per); $$('.ring', svg).forEach(g => { [...g.querySelectorAll('a')].forEach(a => svg.append(a)); g.remove(); });
     $('defs', svg)?.remove(); svg.insertAdjacentHTML('afterbegin', `<defs><linearGradient id="ringfade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${P.gy}" y2="${P.gy + P.r0}"><stop stop-color="#FFF3DC" stop-opacity="0"/><stop offset="1" stop-color="#FFF3DC" stop-opacity=".34"/></linearGradient></defs>`);
-    parts.rings = Array.from({ length: n }, (_, i) => {
+    parts.rings = []; for (let i = 0; i < n; i++) {
+      yield;
       const g = document.createElementNS(NS, 'g'), path = document.createElementNS(NS, 'path'), ry = P.r0 + P.dr * i, rx = ry * P.k; g.setAttribute('class', 'ring'); path.id = 'ring' + i; path.setAttribute('d', `M${(P.gx - rx).toFixed(1)} ${P.gy}A${rx.toFixed(1)} ${ry.toFixed(1)} 0 0 0 ${(P.gx + rx).toFixed(1)} ${P.gy}`); g.append(path); g.style.transformOrigin = `${P.gx}px ${P.gy}px`; svg.append(g); path.setAttribute('stroke', 'url(#ringfade)');
       const fs = lerp(P.f0, P.f1, n > 1 ? i / (n - 1) : 0), mine = links.slice(i * P.per, (i + 1) * P.per); mine.forEach(a => { g.append(a); const t = $('text', a), tp = $('textPath', a); t.style.fontSize = fs + 'px'; t.setAttribute('dy', -fs * .24); tp.setAttribute('href', '#ring' + i); tp.setAttribute('startOffset', 0); });
       // lay the words along the part of the ripple that is on screen
       const len = path.getTotalLength(), reach = P.tall ? .93 : .9, a = Math.max(P.pad, P.gx - rx * reach), b = Math.min(P.W - P.pad - 10, P.gx + rx * reach), at = x => { let lo = 0, hi = len; for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; path.getPointAtLength(m).x < x ? lo = m : hi = m; } return lo; };
       const s0 = at(a), s1 = at(b), w = mine.map(l => $('text', l).getComputedTextLength() || fs * 5), room = s1 - s0 - w.reduce((p, c) => p + c, 0), gap = room / mine.length, lead = i % 2 ? .72 : .2; let s = s0 + Math.max(0, gap * lead);
       mine.forEach((l, j) => { $('textPath', l).setAttribute('startOffset', s.toFixed(1)); s += w[j] + Math.max(6, gap); });
-      return g;
-    });
+      parts.rings.push(g);
+    }
   };
   const skyText = () => {
     const [ta, tb] = $$('text', sky), [pa, pb] = $$('path', sky), { W, H, u } = P, fs = P.tall ? 20 * u : 30 * u; ta.style.fontSize = tb.style.fontSize = fs + 'px';
@@ -212,18 +219,32 @@ export function footer(hero) {
     else { const d = `M${W * .035} ${H * .25}Q${W * .48} ${H * .09} ${W * .965} ${H * .21}`; pa.setAttribute('d', d); pb.setAttribute('d', d); $('textPath', ta).setAttribute('startOffset', 0); parts.sky = [[ta, 0], [tb, ta.getComputedTextLength() + fs * .9]]; }
     tb.style.display = !P.tall && H < 480 ? 'none' : ''; // no room beside the header bar on a phone held sideways
   };
-  const size = () => {
-    if (!parts) return; const k = S.W + 'x' + S.H; if (sized === k) return; sized = k; P = plan(S.W, S.H); const w = drawWord(P, Math.min(devicePixelRatio || 1, 2)); parts.word = w; parts.pond.size(P, w); if (!S.reduced) parts.bun.size(S.W, S.H); rings(); skyText();
-    parts.pond.draw(0, { up: [0, 0, 0, 0], rip, gx: P.gx, gs: 1, mx, my }); // warm up the graphics chip now, not mid-scroll
+  // everything that depends on the size of the window, in short steps
+  const steps = function* () {
+    parts.word = drawWord(P, Math.min(devicePixelRatio || 1, 2)); yield; if (!S.reduced) yield* parts.bun.size(S.W, S.H); yield; yield* rings(); yield; skyText(); yield;
+    // sized and drawn in one go: apart, the first bite takes half as long again
+    parts.pond.size(P, parts.word); parts.pond.draw(0, { up: [0, 0, 0, 0], rip, gx: P.gx, gs: 1, mx, my }); // warm up the graphics chip now, not mid-scroll
     gz.style.height = P.gh + 'px'; gz.style.width = P.gh * 250 / 365 + 'px'; say.style.maxWidth = (P.tall ? P.W * .5 : Math.min(300, P.W * .22)) + 'px'; shown = null;
   };
-  const build = () => { if (dead) return; if (!parts) { parts = { links }; parts.pond = makePond($('.pond-gl', root), img) || stillPond($('.pond-gl', root), img); parts.bun = makeBun(bunCv); if (!S.reduced) loadCrust().then(a => { if (!dead) parts.bun.dress(a); }); } img.loading = 'eager'; size(); born = true; shut = null; };
+  const fit = () => { const k = S.W + 'x' + S.H; if (sized === k) return null; sized = k; P = plan(S.W, S.H); return steps(); };
+  const size = () => { const go = fit(); if (go) all(go); };
+  // the parts outlive the page they were made on, so they are finished even when the visitor moves on halfway
+  const make = async () => {
+    const crust = S.reduced ? null : loadCrust(), water = makePond($('.pond-gl', root), img) || stillPond($('.pond-gl', root), img); img.loading = 'eager'; await rest();
+    const bun = makeBun(bunCv, await crumbTile(rest)); if (crust) { crust.then(a => bun.dress(a)); await Promise.race([crust, new Promise(r => setTimeout(r, hurry ? 0 : 1500))]); await rest(); }
+    parts = { links, pond: water, bun };
+  };
+  const build = async () => {
+    const again = !!parts; if (!again) await (making ||= make()); if (dead) return; const go = fit();
+    if (go) for (const _ of go) if (!again) { await rest(); if (dead) return; }
+    if (sized !== S.W + 'x' + S.H) size(); born = true; shut = null;
+  };
   let dead = false; onClean(() => { dead = true; });
-  // built in a quiet moment after the page's main object is in, or at once when the visitor is nearly here
+  // built in a quiet moment after the page's main object is in and the opening cover is gone, or at once when the visitor is nearly here
   if (parts) document.fonts.ready.then(build); else {
-    let go = () => { go = () => {}; near.disconnect(); document.fonts.ready.then(build); };
-    const near = new IntersectionObserver(e => { if (e[e.length - 1].isIntersecting) go(); }, { rootMargin: '150% 0px' }); near.observe(root); onClean(() => near.disconnect());
-    hero.then(() => quiet(() => go()));
+    let go = () => { go = () => {}; document.fonts.ready.then(build); };
+    const near = new IntersectionObserver(e => { if (e[e.length - 1].isIntersecting) { hurry = true; near.disconnect(); go(); } }, { rootMargin: '150% 0px' }); near.observe(root); onClean(() => near.disconnect());
+    hero.then(() => quiet(() => go(), document.documentElement.classList.contains('ready') ? 700 : 2200));
   }
 
   const T = track(root, (_, v) => { y = v; }, () => { if (born) size(); });
